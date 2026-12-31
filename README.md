@@ -2,6 +2,19 @@
 
 把公开分享文案、网页或本地音视频整理成可搜索的笔记。服务只监听本机，默认用本地规则提取笔记，无需账号或 API Key。
 
+## Windows 和 Linux 桌面版
+
+[下载拾页 v0.4.0](https://github.com/SestoAnaou/content-parser/releases/tag/v0.4.0)　|　[安装说明与限制](desktop/RELEASE.md)　|　[本机构建](desktop/BUILD.md)
+
+| 系统 | 安装方式 |
+| --- | --- |
+| Windows 10 / 11 x64 | 下载 Windows ZIP，完整解压后运行 Shiye 文件夹中的 Shiye.exe。 |
+| Ubuntu 24.04 x64 | 下载 amd64 DEB，在下载目录执行 `sudo apt install ./Shiye-0.4.0-Linux-amd64.deb`，然后从应用菜单启动。 |
+
+两版均内置离线语音模型、FFmpeg 和 Python 运行环境，支持视频抽帧、时间戳定位、四语界面及笔记搜索与导出。暂未提供图片文字识别。可用 Ctrl+N 新建解析、Ctrl+K 搜索、Ctrl+Enter 提交、Ctrl+, 打开设置。Windows 便携版未做发布者签名。安装前可在 Release 页核对 SHA-256。
+
+知识库独立于安装目录，默认位于 Windows 的 `%APPDATA%\Shiye\Library` 或 Linux 的 `~/.config/Shiye/Library`，以「设置 → 知识库位置」为准。更新前请先退出，解压或安装新程序即可保留本机笔记。
+
 ## 安装 Mac 桌面版
 
 [下载拾页 v0.3.1 · Apple Silicon](https://github.com/SestoAnaou/content-parser/releases/tag/v0.3.1)　|　[安装说明与限制](macos/RELEASE.md)
@@ -18,7 +31,7 @@
 
 ## 界面语言
 
-在「设置 → 使用偏好 → 语言」中选择跟随系统、简体中文、English、日本語或 한국어。默认读取 macOS 或浏览器的首选语言。中文地区统一使用简体中文，其他未支持的语言回退为英语。切换后应用立即更新，并在本机记住选择。Mac 版可用 ⌘, 打开设置。
+在「设置 → 使用偏好 → 语言」中选择跟随系统、简体中文、English、日本語或 한국어。默认读取操作系统或浏览器的首选语言。中文地区统一使用简体中文，其他未支持的语言回退为英语。切换后应用立即更新，并在本机记住选择。Mac 版可用 ⌘, 打开设置。
 
 界面、应用自带菜单、常用提示、日期和 Markdown 导出标题随选择变化。系统提供的文件对话框可能仍使用系统语言。原始标题、正文、字幕、转写、已有笔记和 JSON 字段保持原样。设置不会将内容发送给翻译服务，也不更改语音识别模型或总结语言。
 

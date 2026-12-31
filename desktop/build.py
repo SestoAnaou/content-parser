@@ -74,10 +74,10 @@ def runtime(work, app):
     icon = icon.resize((256, 256), Image.Resampling.LANCZOS)
     icon.save(ui / "shiye.png")
     if WIN:
-        from PyInstaller.utils.win32.icon import CopyIcons
+        from PyInstaller.utils.win32.icon import CopyIcons_FromIco
 
         icon.save(work / "shiye.ico")
-        CopyIcons(str(app / "Shiye.exe"), str(work / "shiye.ico"))
+        CopyIcons_FromIco(str(app / "Shiye.exe"), [str(work / "shiye.ico")])
 
 
 def engine(work, app):

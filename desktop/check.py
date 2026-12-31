@@ -93,7 +93,8 @@ def exercise(playwright, binary, profile, video, first):
         if first:
             page.click("#settingsTab")
             page.wait_for_selector("#runtime > div")
-            assert page.locator("#version").inner_text() == "0.4.0"
+            version = json.loads((ROOT / "desktop/package.json").read_text())["version"]
+            assert page.locator("#version").inner_text() == version
             assert str(profile) in page.locator("#runtime").inner_text()
             for language in ("en", "ja", "ko", "zh"):
                 page.select_option("#language", language)
@@ -145,6 +146,17 @@ def exercise(playwright, binary, profile, video, first):
         )
         page.close()
         child.wait(timeout=20)
+
+        def engine_closed():
+            try:
+                urllib.request.urlopen(url + "api/status", timeout=2)
+            except urllib.error.HTTPError:
+                return False
+            except urllib.error.URLError:
+                return True
+            return False
+
+        wait_for(engine_closed, "engine shutdown", timeout=15)
     finally:
         if child.poll() is None:
             child.terminate()
