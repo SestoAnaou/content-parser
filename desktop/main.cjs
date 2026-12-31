@@ -1,10 +1,14 @@
-const {app, BrowserWindow, dialog, ipcMain, Menu, shell} = require('electron')
+const {app, BrowserWindow, dialog, ipcMain, Menu, screen, shell} = require('electron')
 const {spawn} = require('node:child_process')
 const {createInterface} = require('node:readline')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const {translate, template} = require('./menu.cjs')
 const resources = process.resourcesPath
+const catalog = JSON.parse(fs.readFileSync(path.join(resources, 'engine/_internal/static/messages.json'), 'utf8'))
+const t = key => translate(catalog, prefs.language, app.getLocale())(key)
+
 const data = path.join(app.getPath('userData'), 'Library')
 const settings = path.join(data, 'preferences.json')
 const allowed = new Map([
@@ -17,10 +21,46 @@ const allowed = new Map([
 const prefs = {}
 let win, engine, closing = false
 
+function openFolder(folder) {
+  shell.openPath(folder).then(err => { if (err) dialog.showErrorBox(t('拾页'), err) })
+}
+
+function updateMenu() {
+  const send = action => win?.webContents.send('shiye:action', action)
+  const releases = () => shell.openExternal('https://github.com/SestoAnaou/content-parser/releases')
+  app.setAboutPanelOptions({
+    applicationName: t('拾页'), applicationVersion: app.getVersion(),
+    iconPath: path.join(__dirname, 'shiye.png')
+  })
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template(t, send, () => openFolder(data), releases)))
+}
+
+function persist() {
+  try {
+    fs.writeFileSync(settings + '.tmp', JSON.stringify(prefs), {mode: 0o600})
+    fs.renameSync(settings + '.tmp', settings)
+  } catch (err) { dialog.showErrorBox(t('拾页'), err.message) }
+}
+
+function initialBounds(bounds) {
+  const fallback = {width: 1160, height: 820}
+  if (!bounds || !['x','y','width','height'].every(k => Number.isSafeInteger(bounds[k]))) return fallback
+  const {x, y, width, height} = bounds
+  // A second monitor may have been unplugged since the previous session.
+  const area = screen.getDisplayNearestPoint({x, y}).workArea
+  const w = Math.max(880, Math.min(width, area.width))
+  const h = Math.max(620, Math.min(height, area.height))
+  return {
+    width: w, height: h,
+    x: Math.max(area.x, Math.min(x, area.x + area.width - w)),
+    y: Math.max(area.y, Math.min(y, area.y + area.height - h))
+  }
+}
+
 function fatal(error) {
   if (closing) return
   console.error(error)
-  dialog.showErrorBox('Shiye · 拾页', '无法启动或连接本地解析服务，请确认程序文件完整且数据目录可写。\nCheck the application files and data folder.\n' + data)
+  dialog.showErrorBox(t('拾页'), t('解析服务启动失败，请重新安装完整的拾页应用。') + '\n' + data)
   app.quit()
 }
 
@@ -51,23 +91,21 @@ function registerCommands(origin) {
   const trusted = event => win && event.sender === win.webContents &&
     event.senderFrame === win.webContents.mainFrame && event.senderFrame.url.startsWith(origin + '/')
   ipcMain.on('shiye:initial', event => {
-    event.returnValue = trusted(event) ? {prefs, data, language: app.getLocale(), version: app.getVersion()} : {}
+    event.returnValue = trusted(event) ? {prefs: Object.fromEntries([...allowed.keys()].filter(k => k in prefs).map(k => [k, prefs[k]])), data, language: app.getLocale(), version: app.getVersion()} : {}
   })
   ipcMain.on('shiye:command', (event, command) => {
     if (!trusted(event) || typeof command !== 'string') return
     if (command === 'paste') return win.webContents.paste()
     if (command === 'folder' || command === 'licenses') {
       const folder = command === 'folder' ? data : path.join(resources, 'Licenses')
-      shell.openPath(folder).then(err => { if (err) dialog.showErrorBox('Shiye', err) })
+      openFolder(folder)
       return
     }
     const [key, value] = command.split('=')
     if (!allowed.get(key)?.includes(value)) return
     prefs[key] = value
-    try {
-      fs.writeFileSync(settings + '.tmp', JSON.stringify(prefs), {mode: 0o600})
-      fs.renameSync(settings + '.tmp', settings)
-    } catch (err) { dialog.showErrorBox('Shiye', err.message) }
+    persist()
+    if (key === 'language') updateMenu()
   })
 }
 
@@ -75,16 +113,18 @@ async function start() {
   fs.mkdirSync(data, {recursive: true, mode: 0o700})
   try {
     const saved = JSON.parse(fs.readFileSync(settings, 'utf8'))
+    prefs.bounds = saved.bounds
+    prefs.maximized = saved.maximized === true
     for (const [k, choices] of allowed) if (choices.includes(saved[k])) prefs[k] = saved[k]
   } catch (error) {
     if (error.code !== 'ENOENT') console.warn('Could not read preferences')
   }
-  Menu.setApplicationMenu(null)
+  updateMenu()
   const {origin, ticket} = await startEngine()
   if (closing) return
   registerCommands(origin)
   win = new BrowserWindow({
-    width: 1160, height: 820, minWidth: 880, minHeight: 620, show: false,
+    ...initialBounds(prefs.bounds), minWidth: 880, minHeight: 620, show: false,
     title: 'Shiye', icon: path.join(__dirname, 'shiye.png'),
     backgroundColor: prefs.theme === 'dark' ? '#202022' : '#ffffff',
     webPreferences: {
@@ -114,9 +154,23 @@ async function start() {
     const url = new URL(item.getURL())
     if (url.origin !== origin || !(url.pathname === '/api/export' || url.pathname.startsWith('/media/'))) {
       event.preventDefault()
+      return
     }
+    item.setSaveDialogOptions({title: t('另存为'), defaultPath: path.basename(item.getFilename())})
+    item.once('done', (_event, state) => {
+      if (state === 'interrupted' && !closing) dialog.showErrorBox(t('拾页'), t('保存失败，请检查磁盘空间和文件夹权限。'))
+    })
   })
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => {
+    if (!win) return
+    if (prefs.maximized) win.maximize()
+    win.show()
+  })
+  win.on('close', () => {
+    prefs.bounds = win.getNormalBounds()
+    prefs.maximized = win.isMaximized()
+    persist()
+  })
   win.on('closed', () => { win = null })
   await win.loadURL(origin + '/')
 }

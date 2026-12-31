@@ -61,7 +61,7 @@ def runtime(work, app):
     )
     ui = app / "resources/app"
     ui.mkdir()
-    for name in ("main.cjs", "preload.cjs", "package.json"):
+    for name in ("main.cjs", "preload.cjs", "menu.cjs", "package.json"):
         shutil.copy2(ROOT / "desktop" / name, ui)
     icon = Image.new("RGBA", (400, 400))
     pen = ImageDraw.Draw(icon)

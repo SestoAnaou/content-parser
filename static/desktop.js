@@ -84,19 +84,25 @@ export function initDesktop(){
   $('defaultKeep').checked=$('keep').checked=localStorage.keep==='true'
   $('defaultKeep').onchange=e=>{savePref('keep',e.target.checked);$('keep').checked=e.target.checked}
   $('quickSearch').onclick=()=>{location.hash='library';setTimeout(()=>$('filters').elements.q.focus(),50)}
+  function menuAction(action){
+    if($('modal').open)return
+    if(action==='help')return $('help').click()
+    if(action==='search')return $('quickSearch').click()
+    if(action==='new'){
+      location.hash='home'
+      document.querySelector('[data-source=text]').click()
+      setTimeout(()=>$('text').focus(),50)
+    }else if(['home','library','tasks','settings'].includes(action)){
+      location.hash=action
+    }
+  }
+  window.shiyeDesktop?.onAction(menuAction)
   document.addEventListener('keydown',e=>{
-    if($('modal').open||(!e.metaKey&&!e.ctrlKey)||e.altKey||e.shiftKey)return
+    if($('modal').open||e.altKey||e.shiftKey)return
     const key=e.key.toLowerCase()
-    if(key==='k'){e.preventDefault();$('quickSearch').click();return}
-    if(!window.shiyeDesktop)return
-    const route={n:'home',1:'home',2:'library',3:'tasks',',':'settings'}[key]
-    if(route){
-      e.preventDefault()
-      location.hash=route
-      if(key==='n'){
-        document.querySelector('[data-source=text]').click()
-        $('text').focus()
-      }
+    if(e.ctrlKey||e.metaKey){
+      const action=key==='k'?'search':window.shiyeDesktop&&({n:'new',1:'home',2:'library',3:'tasks',',':'settings'})[key]
+      if(action){e.preventDefault();menuAction(action)}
     }
   })
   $('refreshTasks').onclick=showTasks
