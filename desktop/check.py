@@ -112,6 +112,8 @@ def exercise(playwright, binary, profile, video, first):
             page.locator("#identified", has_text="YouTube").wait_for()
             page.fill("#text", "")
         else:
+            width = page.evaluate("window.outerWidth")
+            assert abs(width - 952) <= 24, width
             assert page.locator("html").get_attribute("lang") == "zh-Hans"
             assert page.locator("html").get_attribute("data-theme") == "dark"
             assert page.is_hidden("#originList")
@@ -143,12 +145,6 @@ def exercise(playwright, binary, profile, video, first):
         page.wait_for_selector("input[name=q]:focus")
         page.wait_for_selector("#results article")
         assert not errors, errors
-        print(
-            "Passed:",
-            sys.platform,
-            "new profile" if first else "restart and cache",
-            flush=True,
-        )
         page.close()
         child.wait(timeout=20)
 
@@ -167,6 +163,19 @@ def exercise(playwright, binary, profile, video, first):
             settings["bounds"]["width"] >= 880 and settings["bounds"]["height"] >= 620
         )
         assert settings["language"] == "zh"
+        if first:
+            # Restore a distinct user-selected size on the second launch.
+            settings["bounds"] = {"x": 24, "y": 24, "width": 952, "height": 680}
+            settings["maximized"] = False
+            (profile / "Library/preferences.json").write_text(
+                json.dumps(settings), encoding="utf-8"
+            )
+        print(
+            "Passed:",
+            sys.platform,
+            "new profile" if first else "window restore and cache",
+            flush=True,
+        )
     finally:
         if child.poll() is None:
             child.terminate()

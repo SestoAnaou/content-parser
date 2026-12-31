@@ -161,17 +161,38 @@ async function start() {
       if (state === 'interrupted' && !closing) dialog.showErrorBox(t('拾页'), t('保存失败，请检查磁盘空间和文件夹权限。'))
     })
   })
+  // Closing a renderer directly may bypass BrowserWindow's close event.
+  // Capture normal bounds on every change, coalescing writes during a drag.
+  let pending
+  function recordBounds() {
+    if (!win || win.isDestroyed() || win.isMinimized()) return
+    prefs.bounds = win.getNormalBounds()
+    prefs.maximized = win.isMaximized()
+  }
+  function flushBounds() {
+    clearTimeout(pending)
+    recordBounds()
+    persist()
+  }
+  for (const event of ['move', 'resize', 'maximize', 'unmaximize']) {
+    win.on(event, () => {
+      recordBounds()
+      clearTimeout(pending)
+      pending = setTimeout(persist, 300)
+    })
+  }
   win.once('ready-to-show', () => {
     if (!win) return
     if (prefs.maximized) win.maximize()
     win.show()
+    flushBounds()
   })
-  win.on('close', () => {
-    prefs.bounds = win.getNormalBounds()
-    prefs.maximized = win.isMaximized()
+  win.on('close', flushBounds)
+  win.on('closed', () => {
+    clearTimeout(pending)
+    win = null
     persist()
   })
-  win.on('closed', () => { win = null })
   await win.loadURL(origin + '/')
 }
 
