@@ -1,5 +1,6 @@
+import {t,notice,jobLabel,stageName,setLanguage,formatDate} from './i18n.js'
 import {$,api,esc,key,platforms,label,media,icon,star,patch,toast,modal,loading,failure,exportsFor} from './common.js'
-import {initDesktop,refreshCounts,showTasks,showSettings,savePref,bridge} from './desktop.js'
+import {buildOrigins,initDesktop,refreshCounts,showTasks,showSettings,savePref,bridge} from './desktop.js'
 import {detail} from './detail.js'
 
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
@@ -12,18 +13,23 @@ $('theme').onclick=()=>{theme(document.documentElement.dataset.theme!=='dark');s
 $('close').onclick=()=>$('modal').close()
 async function status(){
   const data=await api('status').catch(()=>null)
-  $('mode').textContent=data?(data.llm?'云端总结':'本地模式'):'服务离线'
+  $('mode').textContent=data?(data.llm?t('云端总结'):t('本地模式')):t('服务离线')
   $('status').classList.toggle('offline',!data)
   return data
 }
 status()
 $('help').onclick=$('status').onclick=async()=>{
   const s=await status()
-  modal('使用帮助','<h3>解析公开内容</h3><p>每行一个完整链接可批量提交，最多 20 条。粘贴链接或分享文案，按 ⌘ / Ctrl + Enter 开始。也可拖入本地视频或音频。遇到平台访问限制时，请改用有权使用的本地文件。</p><h3>缓存与存储</h3><p>笔记、转写和画面保存在本机。再次解析同一内容会优先读取缓存。如需更新或保留原文件，请勾选强制重新解析。</p><h3>当前服务</h3><p>'+(s?((s.asr?'本地转写已就绪。':'未检测到本地转写模型，缺少原生字幕时，请按 README 安装模型后重新解析。')+(s.llm?'已启用外部模型，内容将发送到配置的服务。':'使用本地规则生成笔记。')):'请先启动本地服务。')+'</p>')
+  modal(t('使用帮助'),'<h3>'+t('解析公开内容')+'</h3><p>'+t('每行一个完整链接可批量提交，最多 20 条。粘贴链接或分享文案，按 ⌘ / Ctrl + Enter 开始。也可拖入本地视频或音频。遇到平台访问限制时，请改用有权使用的本地文件。')+'</p><h3>'+t('缓存与存储')+'</h3><p>'+t('笔记、转写和画面保存在本机。再次解析同一内容会优先读取缓存。如需更新或保留原文件，请勾选强制重新解析。')+'</p><h3>'+t('当前服务')+'</h3><p>'+(s?((s.asr?t('本地转写已就绪。'):t('未检测到本地转写模型，缺少原生字幕时，请按 README 安装模型后重新解析。'))+(s.llm?t('已启用外部模型，内容将发送到配置的服务。'):t('使用本地规则生成笔记。'))):t('请先启动本地服务。'))+'</p>')
 }
+function buildPlatformLabels(){
+  const platform=$('filters').elements.platform.value
 const marks={douyin:'♪',bilibili:'哔',youtube:'▶',x:'𝕏',xhs:'红',web:'◎'}
-$('platforms').innerHTML='<span>支持</span>'+Object.entries(marks).map(([p,m])=>'<span><b class="'+p+'">'+m+'</b>'+label(p)+'</span>').join('')
-$('filters').elements.platform.innerHTML='<option value="">全部平台</option>'+Object.entries(platforms).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
+$('platforms').innerHTML='<span>'+t('支持')+'</span>'+Object.entries(marks).map(([p,m])=>'<span><b class="'+p+'">'+m+'</b>'+label(p)+'</span>').join('')
+$('filters').elements.platform.innerHTML='<option value="">'+t('全部平台')+'</option>'+Object.keys(platforms).map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('')
+  $('filters').elements.platform.value=platform
+}
+buildPlatformLabels()
 let source='text',file,identifyTimer,identifySeq=0
 function switchTo(type){
   source=type
@@ -42,9 +48,9 @@ function choose(f){
   if(!f)return
   switchTo('file')
   file=f.size>200*1024**2?null:f
-  if(!file)inputError('文件超过 200 MB，请压缩后重新选择。')
-  $('fileName').textContent=file?.name||'点击选择或拖放音视频文件'
-  $('fileSize').textContent=file?(file.size/1024**2).toFixed(2)+' MB · 点击更换':'单个文件上限 200 MB'
+  if(!file)inputError(t('文件超过 200 MB，请压缩后重新选择。'))
+  $('fileName').textContent=file?.name||t('点击选择或拖放音视频文件')
+  $('fileSize').textContent=file?(file.size/1024**2).toFixed(2)+' MB · '+t('点击更换'):t('单个文件上限 200 MB')
 }
 $('file').onchange=e=>choose(e.target.files[0])
 $('drop').onclick=()=>$('file').click()
@@ -54,36 +60,36 @@ function identify(){
   const text=$('text').value.trim(),seq=++identifySeq
   clearTimeout(identifyTimer)
   $('inputError').hidden=true
-  $('identified').textContent=text?'正在识别…':''
+  $('identified').textContent=text?t('正在识别…'):''
   if(text.includes('\n')&&text.split(/\r?\n/).filter(Boolean).every(v=>/^https?:\/\/[^\s]+$/i.test(v.trim()))){
-    $('identified').textContent='批量解析 · 每行一个链接，最多 20 条'
+    $('identified').textContent=t('批量解析 · 每行一个链接，最多 20 条')
     return
   }
   if(text)identifyTimer=setTimeout(async()=>{
     const data=await api('identify?text='+key(text)).catch(()=>null)
-    if(seq===identifySeq)$('identified').textContent=data?.platform?'已识别 · '+label(data.platform):'请检查文案中是否包含完整链接'
+    if(seq===identifySeq)$('identified').textContent=data?.platform?t('已识别')+' · '+label(data.platform):t('请检查文案中是否包含完整链接')
   },300)
 }
 $('text').oninput=identify
 $('text').onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('submit').disabled)$('composer').requestSubmit()}
-$('paste').onclick=async()=>{if(bridge('paste'))return;try{$('text').value=await navigator.clipboard.readText();identify()}catch{toast('请在输入框内使用 ⌘ / Ctrl + V 粘贴')}$('text').focus()}
+$('paste').onclick=async()=>{if(bridge('paste'))return;try{$('text').value=await navigator.clipboard.readText();identify()}catch{toast(t('请在输入框内使用 ⌘ / Ctrl + V 粘贴'))}$('text').focus()}
 
-const steps={identify:'识别',fetch:'抓取',download:'下载',transcribe:'转写 / 识图',frames:'抽帧',summarize:'总结',save:'入库'}
+const steps=['identify','fetch','download','transcribe','frames','summarize','save']
 const seconds=t=>Number(t||0).toFixed(1)+' s'
 let poll,job,lastFile
 function watch(j,open=true){
   clearTimeout(poll)
   job=j
   const ongoing=['running','queued'].includes(j.status),done=j.status==='done'
-  const name={running:'正在'+(steps[j.stage]||'处理'),queued:'等待中',done:j.cached?'已命中缓存':'解析完成',failed:(steps[j.stage]||'解析')+'失败',cancelled:'任务已取消'}[j.status]
+  const name=jobLabel(j)
   $('submit').disabled=ongoing
   $('progress').hidden=false
-  $('progress').innerHTML='<div class="row"><strong>'+esc(name)+' · '+seconds(j.elapsed)+'</strong>'+(done?'<a href="#item/'+key(j.item_id)+'">查看笔记 →</a>':'<button class="small" id="jobAction">'+(ongoing?'取消任务':'重试')+'</button>')+'</div>'+
-    (j.cached?'':'<div class="stages">'+Object.entries(steps).map(([k,v])=>'<div class="'+(j.stage===k?'active':j.timings?.[k]!=null?'complete':'')+'">'+v+'<small>'+(j.timings?.[k]!=null?seconds(j.timings[k]):ongoing&&k===j.stage?'…':'—')+'</small></div>').join('')+'</div>')+
-    (j.error?'<p role="alert">'+esc(j.error)+'</p>':'')
+  $('progress').innerHTML='<div class="row"><strong>'+esc(name)+' · '+seconds(j.elapsed)+'</strong>'+(done?'<a href="#item/'+key(j.item_id)+'">'+t('查看笔记')+' →</a>':'<button class="small" id="jobAction">'+(ongoing?t('取消任务'):t('重试'))+'</button>')+'</div>'+
+    (j.cached?'':'<div class="stages">'+steps.map(k=>'<div class="'+(j.stage===k?'active':j.timings?.[k]!=null?'complete':'')+'">'+stageName(k)+'<small>'+(j.timings?.[k]!=null?seconds(j.timings[k]):ongoing&&k===j.stage?'…':'—')+'</small></div>').join('')+'</div>')+
+    (j.error?'<p role="alert">'+esc(notice(j.error))+'</p>':'')
   if(done){
     refreshCounts()
-    if(open&&page()==='home'){toast(j.cached?'已从缓存打开':'解析完成 · '+seconds(j.elapsed));location.hash='item/'+key(j.item_id)}
+    if(open&&page()==='home'){toast(j.cached?t('已从缓存打开'):t('解析完成')+' · '+seconds(j.elapsed));location.hash='item/'+key(j.item_id)}
     else if(page()==='home')loadItems(true)
   }else{
     $('jobAction').onclick=()=>{
@@ -103,7 +109,7 @@ async function updateJob(action){
     if(current===job||action==='cancel'&&current.id===job?.id&&['queued','running'].includes(job.status))watch(j)
   }catch(err){
     $('submit').disabled=false
-    inputError(err.message+' 请重新提交。')
+    inputError(err.message+' '+t('请重新提交。'))
     $('progress').hidden=true
   }
 }
@@ -114,7 +120,7 @@ $('composer').onsubmit=async e=>{
   if(source==='text'){
     const urls=value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
     if(urls.length>1&&urls.every(v=>/^https?:\/\/[^\s]+$/i.test(v))){
-      if(urls.length>20)return inputError('一次最多提交 20 个链接')
+      if(urls.length>20)return inputError(t('一次最多提交 20 个链接'))
       $('submit').disabled=true
       try{
         for(const text of new Set(urls)){
@@ -126,12 +132,12 @@ $('composer').onsubmit=async e=>{
         $('text').value=''
         identify()
         location.hash='tasks'
-      }catch(err){inputError(err.message+' 请在任务中心查看已提交的任务。')}
+      }catch(err){inputError(err.message+' '+t('请在任务中心查看已提交的任务。'))}
       finally{$('submit').disabled=false}
       return
     }
   }
-  if(!value)return inputError(source==='file'?'请先选择本地音视频文件。':'请先粘贴链接或分享文案。')
+  if(!value)return inputError(source==='file'?t('请先选择本地音视频文件。'):t('请先粘贴链接或分享文案。'))
   const body=new FormData()
   lastFile=source==='file'?value:null
   body.append(source,value)
@@ -139,7 +145,7 @@ $('composer').onsubmit=async e=>{
   $('inputError').hidden=true
   $('submit').disabled=true
   $('progress').hidden=false
-  $('progress').textContent=source==='file'?'正在上传本地文件…':'正在创建任务…'
+  $('progress').textContent=source==='file'?t('正在上传本地文件…'):t('正在创建任务…')
   try{watch(await api('jobs',{method:'POST',body}))}
   catch(err){$('progress').hidden=true;$('submit').disabled=false;inputError(err.message)}
 }
@@ -152,23 +158,23 @@ function cards(home){
   const rows=home?items.slice(0,6):items
   root.className=rows.length?home?'list':layout:''
   if(!home){
-    $('count').textContent=rows.length+' 条'
+    $('count').textContent=t('{n} 条',{n:rows.length})
     for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout===layout)
     batch()
   }
   if(!rows.length){
     const filtered=!home&&[...new FormData($('filters')).values()].some(Boolean)
-    root.innerHTML='<div class="empty"><div class="emptyMark">'+icon(filtered?'search':'doc')+'</div><strong>'+(filtered?'没有找到匹配的内容':'还没有解析记录')+'</strong>'+(filtered?'<button data-reset>清空筛选</button>':home?'粘贴链接或上传文件，完成后会自动保存到这里。':'<a href="#home">开始第一次解析 →</a>')+'</div>'
+    root.innerHTML='<div class="empty"><div class="emptyMark">'+icon(filtered?'search':'doc')+'</div><strong>'+(filtered?t('没有找到匹配的内容'):t('还没有解析记录'))+'</strong>'+(filtered?'<button data-reset>'+t('清空筛选')+'</button>':home?t('粘贴链接或上传文件，完成后会自动保存到这里。'):'<a href="#home">'+t('开始第一次解析')+' →</a>')+'</div>'
     return
   }
   root.innerHTML=rows.map(i=>{
     const src=media(i.assets?.cover||i.assets?.images?.[0]||i.assets?.frames?.[0]?.path)
-    return '<article>'+(!home?'<input type="checkbox" aria-label="选择条目" value="'+esc(i.id)+'" '+(selected.has(String(i.id))?'checked':'')+'>':'')+
-      '<a href="#item/'+key(i.id)+'"><div class="thumb">'+(src?'<img loading="lazy" alt="" src="'+src+'">':icon('doc'))+'</div><div class="info"><strong>'+esc(i.title||'未命名内容')+'</strong><small>'+[label(i.platform),i.author,String(i.created_at||'').replace('T',' ').slice(0,16)].filter(Boolean).map(esc).join(' · ')+'</small></div></a>'+star(i)+'</article>'
+    return '<article>'+(!home?'<input type="checkbox" aria-label="'+t('选择条目')+'" value="'+esc(i.id)+'" '+(selected.has(String(i.id))?'checked':'')+'>':'')+
+      '<a href="#item/'+key(i.id)+'"><div class="thumb">'+(src?'<img loading="lazy" alt="" src="'+src+'">':icon('doc'))+'</div><div class="info"><strong>'+esc(i.title||t('未命名内容'))+'</strong><small>'+[label(i.platform),i.author,formatDate(i.created_at)].filter(Boolean).map(esc).join(' · ')+'</small></div></a>'+star(i)+'</article>'
   }).join('')
 }
 function batch(){
-  $('batch').innerHTML=selected.size>250?'<small>每批最多导出 250 条</small>':exportsFor([...selected])
+  $('batch').innerHTML=selected.size>250?'<small>'+t('每批最多导出 250 条')+'</small>':exportsFor([...selected])
   $('selectAll').checked=!!items.length&&selected.size===items.length
   $('selectAll').indeterminate=selected.size>0&&selected.size<items.length
 }
@@ -193,7 +199,7 @@ $('filters').onreset=()=>setTimeout(()=>loadItems(false),0)
 async function loadItems(home){
   const n=++seq,root=$(home?'latest':'results')
   root.className=''
-  root.innerHTML=loading
+  root.innerHTML=loading()
   selected.clear()
   items=[]
   batch()
@@ -236,7 +242,7 @@ function route(){
       const from=dest.startsWith('from-')?dest.slice(5):''
       f.favorite.checked=dest==='favorites'
       f.platform.value=Object.hasOwn(platforms,from)?from:''
-      $('libTitle').textContent=from?label(from):dest==='favorites'?'我的收藏':'知识库'
+      $('libTitle').textContent=from?label(from):dest==='favorites'?t('我的收藏'):t('知识库')
     }
     loadItems(p==='home')
   }
@@ -244,5 +250,19 @@ function route(){
   window.scrollTo(0,0)
 }
 initDesktop()
+$('language').onchange=event=>{
+  const choice=event.target.value
+  savePref('language',choice)
+  setLanguage(choice)
+  buildPlatformLabels()
+  buildOrigins()
+  refreshCounts()
+  status()
+  showSettings()
+  if(file){const old=source;choose(file);switchTo(old)}
+  if($('text').value)identify()
+  if(job)watch(job,false)
+  $('inputError').hidden=true
+}
 window.addEventListener('hashchange',route)
 route()

@@ -17,3 +17,24 @@ app="build/stage/拾页.app"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 plutil -lint "$app/Contents/Info.plist"
+
+# Only publish a fully assembled, verified app. Keep a single runnable copy.
+.venv/bin/python - <<'PYTHON'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+built = Path("build/stage/拾页.app")
+dest = Path("dist/拾页.app")
+with TemporaryDirectory(dir="build") as tmp:
+    previous = Path(tmp) / "previous"
+    if dest.exists():
+        if dest.is_symlink() or not (dest / "Contents/MacOS/Shiye").is_file():
+            raise SystemExit("目标不是拾页构建产物，已停止替换")
+        dest.rename(previous)
+    try:
+        built.rename(dest)
+    except BaseException:
+        if previous.exists():
+            previous.rename(dest)
+        raise
+PYTHON

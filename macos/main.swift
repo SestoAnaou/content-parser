@@ -11,15 +11,32 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     var root: URL!
     var closing = false
     var loaded = false
+    let languages = ["zh","en","ja","ko"]
+    var language = "zh"
+    var systemLanguage: String {
+        let code = (Locale.preferredLanguages.first ?? "en").prefix(2).lowercased()
+        return languages.contains(code) ? code : "en"
+    }
+    lazy var messages: [String:[String:String]] = {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("engine/_internal/static/messages.json"),
+              let data = try? Data(contentsOf:url) else { return [:] }
+        return (try? JSONDecoder().decode([String:[String:String]].self, from:data)) ?? [:]
+    }()
+    func tr(_ key:String) -> String { messages[key]?[language] ?? key }
+    func selectLanguage(_ preference:String) {
+        language = languages.contains(preference) ? preference : systemLanguage
+        window.title = tr("拾页")
+        menus()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let preference = smoke ? "auto" : UserDefaults.standard.string(forKey:"language") ?? "auto"
+        selectLanguage(preference)
         let fm = FileManager.default
         root = smoke ? fm.temporaryDirectory.appendingPathComponent("ShiyeCheck-" + UUID().uuidString)
             : fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("拾页")
         do { try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]) }
         catch { fail("无法创建本地知识库，请检查用户文件夹权限。"); return }
-        menus()
-        window.title = "拾页"
         window.minSize = NSSize(width: 880,height: 620)
         window.isReleasedWhenClosed = false
         window.center()
@@ -28,10 +45,10 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         configuration.websiteDataStore = .nonPersistent()
         let controller = configuration.userContentController
         controller.add(self, name: "desktop")
-        var prefs = [String:String]()
+        var prefs = ["language":preference]
         for key in ["layout","theme","keep"] { prefs[key] = UserDefaults.standard.string(forKey:key) }
         let json = String(data: try! JSONEncoder().encode(prefs), encoding:.utf8)!
-        let script = "window.addEventListener('error',e=>window.failureMsg=String(e.message||e.target.src||e.target.href)+' '+e.lineno,true);for(const [k,v] of Object.entries(\(json))) if(localStorage.getItem(k)===null)localStorage.setItem(k,v)"
+        let script = "window.shiyeSystemLanguage='\(systemLanguage)';window.addEventListener('error',e=>window.failureMsg=String(e.message||e.target.src||e.target.href)+' '+e.lineno,true);for(const [k,v] of Object.entries(\(json))) if(localStorage.getItem(k)===null)localStorage.setItem(k,v)"
         controller.addUserScript(WKUserScript(source:script,injectionTime:.atDocumentStart,forMainFrameOnly:true))
         web = WKWebView(frame: .zero,configuration:configuration)
         web.navigationDelegate = self
@@ -80,7 +97,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         closing = true
         if smoke { fputs(text+"\n",stderr); exit(1) }
         let alert = NSAlert()
-        alert.messageText = text
+        alert.messageText = tr(text)
         alert.runModal()
         NSApp.terminate(nil)
     }
@@ -92,32 +109,32 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     func menus() {
         let bar = NSMenu()
         func group(_ name:String) -> NSMenu {
-            let m = NSMenu(title:name)
-            bar.addItem(withTitle:name,action:nil,keyEquivalent:"").submenu=m
+            let m = NSMenu(title:tr(name))
+            bar.addItem(withTitle:tr(name),action:nil,keyEquivalent:"").submenu=m
             return m
         }
         func action(_ m:NSMenu,_ title:String,_ selector:Selector,_ key:String) {
-            let item = m.addItem(withTitle:title,action:selector,keyEquivalent:key)
+            let item = m.addItem(withTitle:tr(title),action:selector,keyEquivalent:key)
             item.target=self
         }
         let app = group("拾页")
-        app.addItem(withTitle:"关于拾页",action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
+        app.addItem(withTitle:tr("关于拾页"),action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
         action(app,"设置…",#selector(settings),",")
         app.addItem(.separator())
-        app.addItem(withTitle:"隐藏拾页",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        app.addItem(withTitle:"退出拾页",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        app.addItem(withTitle:tr("隐藏拾页"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        app.addItem(withTitle:tr("退出拾页"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = group("文件")
         action(file,"新建解析",#selector(home),"n")
         action(file,"打开知识库文件夹",#selector(folder),"")
-        file.addItem(withTitle:"关闭窗口",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        file.addItem(withTitle:tr("关闭窗口"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         let edit = group("编辑")
         for (title,selector,key) in [("撤销","undo:","z"),("重做","redo:","Z"),("剪切","cut:","x"),("复制","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {
-            edit.addItem(withTitle:title,action:NSSelectorFromString(selector),keyEquivalent:key)
+            edit.addItem(withTitle:tr(title),action:NSSelectorFromString(selector),keyEquivalent:key)
         }
         let view = group("显示")
         action(view,"搜索知识库",#selector(search),"k")
         action(view,"任务中心",#selector(tasks),"3")
-        view.addItem(withTitle:"最小化",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        view.addItem(withTitle:tr("最小化"),action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
         let help = group("帮助")
         action(help,"拾页使用帮助",#selector(helpPage),"?")
         action(help,"版本与下载",#selector(releases),"")
@@ -139,6 +156,10 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             web.callAsyncJavaScript("const t=document.getElementById('text'); t.value=value;t.dispatchEvent(new Event('input'));t.focus()",arguments:["value":String(text.prefix(12000))],in:nil,in:.page,completionHandler:nil)
         }
         let pair=command.components(separatedBy:"=")
+        if pair.count == 2, pair[0] == "language", (languages + ["auto"]).contains(pair[1]) {
+            if !smoke {UserDefaults.standard.set(pair[1], forKey:"language")}
+            selectLanguage(pair[1])
+        }
         if !smoke, pair.count==2, ["theme","keep","layout"].contains(pair[0]), ["light","dark","grid","list","true","false"].contains(pair[1]) {
             UserDefaults.standard.set(pair[1],forKey:pair[0])
         }
@@ -190,6 +211,17 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
           await new Promise(r=>setTimeout(r,260))
           if (!document.getElementById(name) || document.getElementById(name).hidden) throw Error(name)
         }
+        location.hash='settings'
+        await new Promise(r=>setTimeout(r,250))
+        for(const code of ['en','ja','zh','auto','ko']){
+          const select=document.getElementById('language')
+          select.value=code
+          select.dispatchEvent(new Event('change'))
+          await new Promise(r=>setTimeout(r,100))
+          if(code!=='auto' && !document.documentElement.lang.startsWith(code)) throw Error('Language switch failed: '+code)
+        }
+        location.hash='home'
+        await new Promise(r=>setTimeout(r,250))
         const wav=new ArrayBuffer(32044),v=new DataView(wav)
         for (const [off,tag] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let k=0;k<tag.length;k++)v.setUint8(off+k,tag.charCodeAt(k))
         for(const [off,n] of [[4,32036],[16,16],[24,16000],[28,32000],[40,32000]])v.setUint32(off,n,true)
@@ -213,8 +245,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             switch result {
             case .success(let value):
                 print(value)
-                guard let data=try? String(contentsOf:root.appendingPathComponent("check.md"),encoding:.utf8), data.contains("## 转写") else {
-                    fail("Markdown export failed"); return
+                guard let data=try? String(contentsOf:root.appendingPathComponent("check.md"),encoding:.utf8), data.contains("## 전사"), language == "ko", NSApp.mainMenu?.item(at:1)?.submenu?.title == "파일" else {
+                    fail("Localized export or menu check failed: " + language + " / " + (NSApp.mainMenu?.item(at:1)?.submenu?.title ?? "-")); return
                 }
                 print("Native Markdown export OK")
                 web.takeSnapshot(with:nil){ image,_ in

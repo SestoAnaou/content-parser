@@ -1,3 +1,4 @@
+import {t,notice,locale} from './i18n.js'
 // Only static, local SVG paths. Content returned by adapters is always escaped.
 const paths = {
   queue:'M9 6h12M9 12h12M9 18h12M3 5l1 1 2-2M3 11l1 1 2-2M4 18h.5',
@@ -29,7 +30,7 @@ export const $ = id => document.getElementById(id)
 export const platforms = {douyin:'抖音',bilibili:'哔哩哔哩',youtube:'YouTube',x:'X',xhs:'小红书',web:'网页',local:'本地文件'}
 export const esc = val => String(val??'').replace(/[<>&"']/g, ch => '&#'+ch.charCodeAt(0)+';')
 export const key = val => encodeURIComponent(String(val)).replaceAll("'",'%27')
-export const label = p => Object.hasOwn(platforms,p) ? platforms[p] : '其他'
+export const label = p => Object.hasOwn(platforms,p) ? t(platforms[p]) : t('其他')
 export const media = url => typeof url === 'string' && url.startsWith('/media/') && !url.includes('..') ? esc(url) : ''
 export const stamp = t => {
   const s=Math.max(0, Math.floor(Number(t)||0))
@@ -38,12 +39,12 @@ export const stamp = t => {
 export async function api(path,options={}) {
   const r=await fetch('/api/'+path,options)
   const data=await r.json().catch(()=>null)
-  if (!r.ok || !data) throw Error(typeof data?.detail==='string'?data.detail:'请求失败，请检查本地服务后重试。')
+  if (!r.ok || !data) throw Error(typeof data?.detail==='string'?notice(data.detail):t('请求失败，请检查本地服务后重试。'))
   return data
 }
 export const patch = (id,changes)=>api('items/'+key(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)})
-export const star = item => '<button class="icon star" title="切换收藏" aria-label="收藏" aria-pressed="'+!!item.favorite+'" data-star="'+esc(item.id)+'">'+icon('star')+'</button>'
-export const exportsFor = ids => ids.length ? ['md','json'].map(f=>'<a class="button small" download href="/api/export?ids='+ids.map(key).join(',')+'&amp;format='+f+'">导出 '+f.toUpperCase()+'</a>').join('') : ''
+export const star = item => '<button class="icon star" title="'+t('切换收藏')+'" aria-label="'+t('收藏')+'" aria-pressed="'+!!item.favorite+'" data-star="'+esc(item.id)+'">'+icon('star')+'</button>'
+export const exportsFor = ids => ids.length ? ['md','json'].map(f=>'<a class="button small" download href="/api/export?ids='+ids.map(key).join(',')+'&amp;lang='+locale+'&amp;format='+f+'">'+t('导出')+' '+f.toUpperCase()+'</a>').join('') : ''
 let timer
 export function toast(message){
   clearTimeout(timer)
@@ -56,5 +57,5 @@ export function modal(title,html){
   $('modalBody').innerHTML=html
   $('modal').showModal()
 }
-export const loading='<div class="empty">正在读取本地知识库…</div>'
-export const failure = err => '<div class="empty"><strong>'+esc(err.message)+'</strong><button data-reload>重新加载</button></div>'
+export const loading=()=>'<div class="empty">'+t('正在读取本地知识库…')+'</div>'
+export const failure = err => '<div class="empty"><strong>'+esc(err.message)+'</strong><button data-reload>'+t('重新加载')+'</button></div>'

@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from scripts.download_model import FILES
 
-version = "0.2.0"
+version = "0.3.0"
 app = root / "build" / "stage" / "拾页.app"
 contents = app / "Contents"
 exe = contents / "MacOS"
@@ -29,7 +29,8 @@ info = dict(
     CFBundleExecutable="Shiye",
     CFBundlePackageType="APPL",
     CFBundleShortVersionString=version,
-    CFBundleVersion="2",
+    CFBundleVersion="3",
+    CFBundleLocalizations=["zh-Hans", "en", "ja", "ko"],
     CFBundleIconFile="Shiye.icns",
     CFBundleDevelopmentRegion="zh_CN",
     LSMinimumSystemVersion="13.0",
@@ -46,7 +47,7 @@ shutil.copytree(root / "build/runtime/ShiyeEngine", res / "engine", symlinks=Tru
 static = res / "engine/_internal/static"
 static.mkdir()
 for f in (root / "static").iterdir():
-    if f.suffix in (".html", ".js", ".css", ".svg"):
+    if f.name == "messages.json" or f.suffix in (".html", ".js", ".css", ".svg"):
         shutil.copy2(f, static / f.name)
 models = res / "models/sensevoice"
 models.mkdir(parents=True)

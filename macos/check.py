@@ -8,7 +8,7 @@ import time
 import httpx
 
 project = Path(__file__).resolve().parents[1]
-app = Path(sys.argv[1] if len(sys.argv) > 1 else "build/stage/拾页.app").resolve()
+app = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/拾页.app").resolve()
 engine = app / "Contents/Resources/engine/ShiyeEngine"
 
 with TemporaryDirectory() as tmp:

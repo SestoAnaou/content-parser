@@ -77,3 +77,27 @@ nav a{font-size:13px;padding:0}
 #settings .preferences>div{flex-wrap:wrap}
 }
 @media(max-width:430px){.brand{display:none}.bar{justify-content:space-between}nav{margin:0}#foot{gap:5px}}
+#language{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-width:145px;font:inherit}
+label[for=language]{font-size:14px;color:var(--ink)}
+html:not(:lang(zh)) #foot{gap:0}
+html:not(:lang(zh)) #status{font-size:11px;padding:0 6px}
+html:not(:lang(zh)) #foot .icon{width:29px}
+html:not(:lang(zh)) #quickSearch{font-size:12px;gap:6px}
+html:not(:lang(zh)) #quickSearch kbd{white-space:nowrap}
+html:not(:lang(zh)) .detailBar{flex-wrap:wrap}
+html:not(:lang(zh)) .actions{gap:14px}
+@media(max-width:1030px){
+  html:not(:lang(zh)) #quickSearch kbd{display:none}
+  html:not(:lang(zh)) #originList a,html:not(:lang(zh)) nav a{font-size:12px;gap:7px}
+  html:not(:lang(zh)) .actions{flex-wrap:wrap}
+  html:not(:lang(zh)) #submit kbd{display:none}
+}
+@media(max-width:670px){
+  html:not(:lang(zh)) .heading{align-items:flex-start;flex-wrap:wrap}
+  html:not(:lang(zh)) .brand,html:not(:lang(zh)) #help{display:none}
+  html:not(:lang(zh)) .bar{width:96%}
+  html:not(:lang(zh)) nav{gap:8px;margin:0}
+  html:not(:lang(zh)) #sources button{font-size:12px;padding:0 8px}
+  html:not(:lang(zh)) #sources svg{display:none}
+  .stages{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+}

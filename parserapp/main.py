@@ -202,7 +202,7 @@ def edit(id: str, patch: Patch):
 
 
 @app.get("/api/export")
-def export(ids: str, format: str = "md"):
+def export(ids: str, format: str = "md", lang: str = "zh"):
     keys = list(dict.fromkeys(ids.split(",")))
     if format not in ("md", "json") or len(keys) > 250:
         raise ValueError("请选择格式，每批最多导出 250 条")
@@ -210,7 +210,7 @@ def export(ids: str, format: str = "md"):
     body = (
         dump(selected)
         if format == "json"
-        else "\n---\n\n".join(map(notes.markdown, selected))
+        else "\n---\n\n".join(notes.markdown(item, lang) for item in selected)
     )
     return Response(
         body,

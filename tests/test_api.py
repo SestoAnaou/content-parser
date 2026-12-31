@@ -116,3 +116,34 @@ def test_desktop_session_and_overview(client, monkeypatch):
         ).status_code
         == 403
     )
+
+
+@pytest.mark.parametrize(
+    "language,heading,body_heading",
+    [
+        ("zh", "一句话结论", "正文"),
+        ("en", "Summary", "Text"),
+        ("ja", "要点", "本文"),
+        ("ko", "한 줄 요약", "본문"),
+        ("unknown", "一句话结论", "正文"),
+    ],
+)
+def test_export_language_per_request(
+    client, monkeypatch, language, heading, body_heading
+):
+    monkeypatch.setattr(
+        jobs.adapters, "fetch", lambda *_: dict(title="设置", body="打开笔记")
+    )
+    key = poll(client, submit(client))["item_id"]
+    before = client.get("/api/items/" + key).json()
+    result = client.get("/api/export", params={"ids": key, "lang": language})
+    assert result.is_success
+    assert (
+        f"## {heading}\n" in result.text
+        and f"## {body_heading}\n打开笔记" in result.text
+    )
+    assert result.text.startswith("# 设置\n")
+    assert before == client.get("/api/items/" + key).json()
+    assert client.get(
+        "/api/export", params={"ids": key, "lang": language, "format": "json"}
+    ).json() == [before]

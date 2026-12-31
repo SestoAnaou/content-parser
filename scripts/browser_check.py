@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 base = "http://127.0.0.1:" + os.getenv("PORT", "8765")
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(channel="chrome", headless=True)
-    page = browser.new_page(viewport={"width": 1280, "height": 920})
+    page = browser.new_page(locale="zh-CN", viewport={"width": 1280, "height": 920})
     page.set_default_timeout(5000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))

@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+from functools import lru_cache
 import re
 import json
 import html
@@ -177,7 +179,23 @@ def summarize(item):
         return rules(item)
 
 
-def markdown(item):
+@lru_cache(maxsize=1)
+def _catalog():
+    return json.loads(
+        (Path(__file__).resolve().parents[1] / "static/messages.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+
+def markdown(item, lang="zh"):
+    def tr(label):
+        return (
+            _catalog().get(label, {}).get(lang, label)
+            if lang in ("en", "ja", "ko")
+            else label
+        )
+
     def esc(v):
         return re.sub(
             r"([\\`*_{}\[\]#|!~>])", r"\\\1", html.escape(str(v), quote=False)
@@ -195,10 +213,12 @@ def markdown(item):
         ("收录时间", "created_at"),
     ]:
         if item.get(k):
-            lines.append(f"- {label}　{esc(item[k])}")
+            lines.append(f"- {tr(label)}　{esc(item[k])}")
     if item["url"]:
         lines.append(
-            "- 原链接　<"
+            "- "
+            + tr("原链接")
+            + "　<"
             + (item.get("source_url") or item["url"])
             .replace(">", "%3E")
             .replace("<", "%3C")
@@ -206,7 +226,7 @@ def markdown(item):
         )
     lines += [
         "",
-        "## 一句话结论",
+        "## " + tr("一句话结论"),
         esc(n["summary"]),
         "",
         esc(n["category"]) + " · " + esc(" / ".join(n["tags"])),
@@ -218,17 +238,17 @@ def markdown(item):
         ("待核查", "checks"),
         ("行动项", "actions"),
     ]:
-        lines += ["", "## " + label] + [
+        lines += ["", "## " + tr(label)] + [
             ("- [ ] " if k in ("checks", "actions") else "- ") + esc(v) for v in n[k]
         ]
         if not n[k]:
-            lines.append("未提取到相关内容")
+            lines.append(tr("未提取到相关内容"))
     if item.get("chapters"):
-        lines += ["", "## 章节"] + ["- " + esc(v) for v in item["chapters"]]
-    lines += ["", "## 正文", esc(item.get("body", ""))]
+        lines += ["", "## " + tr("章节")] + ["- " + esc(v) for v in item["chapters"]]
+    lines += ["", "## " + tr("正文"), esc(item.get("body", ""))]
     for i, text in enumerate(item.get("image_text", []), 1):
-        lines += ["", f"### 图 {i} · 文字识别", esc(text)]
-    lines += ["", "## 转写"]
+        lines += ["", f"### {tr('图')} {i} · {tr('文字识别')}", esc(text)]
+    lines += ["", "## " + tr("转写")]
     lines += [
         f"- [{stamp(v['start'])}] {esc(v['text'])}" for v in item.get("transcript", [])
     ]
