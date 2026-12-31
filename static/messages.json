@@ -149,6 +149,7 @@
   "外部模型": {"en": "External model", "ja": "外部モデル", "ko": "외부 모델"},
   "本地规则": {"en": "Local rules", "ja": "ローカルルール", "ko": "로컬 규칙"},
   "知识库位置": {"en": "Library location", "ja": "保存場所", "ko": "라이브러리 위치"},
+  "打开文件夹": {"en": "Open folder", "ja": "フォルダーを開く", "ko": "폴더 열기"},
   "在访达中打开": {"en": "Show in Finder", "ja": "Finder で開く", "ko": "Finder에서 열기"},
   "第三方组件": {"en": "Third-party components", "ja": "サードパーティ製品", "ko": "타사 구성 요소"},
   "查看模型和依赖的来源及许可。": {"en": "Sources and licenses for models and dependencies.", "ja": "モデルと依存関係の配布元およびライセンス。", "ko": "모델과 종속 항목의 출처 및 라이선스입니다."},

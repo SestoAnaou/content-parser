@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
  --hidden-import=uvicorn.protocols.http.h11_impl --hidden-import=uvicorn.loops.asyncio \
  --exclude-module=playwright --exclude-module=pytest --exclude-module=faster_whisper \
  --exclude-module=tkinter --exclude-module=IPython --exclude-module=matplotlib \
- macos/engine.py
+ parserapp/desktop_engine.py

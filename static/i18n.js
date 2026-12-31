@@ -1,7 +1,13 @@
 // Only app-owned labels enter this catalog. Never traverse a rendered note.
 const catalog = await fetch('/static/messages.json').then(r => r.json())
 const supported = ['zh','en','ja','ko']
-const system = window.shiyeSystemLanguage || navigator.language
+const desktop = window.shiyeDesktop
+if (desktop) {
+  for (const [key,value] of Object.entries(desktop.prefs)) localStorage.setItem(key,value)
+  document.getElementById('version').textContent=desktop.version
+  for (const key of document.querySelectorAll('kbd')) key.textContent=key.textContent.replace('⌘','Ctrl')
+}
+const system = window.shiyeSystemLanguage || desktop?.language || navigator.language
 export function resolveLanguage(choice) {
   const code = (choice === 'auto' ? system : choice).toLowerCase().split(/[-_]/)[0]
   return supported.includes(code) ? code : 'en'

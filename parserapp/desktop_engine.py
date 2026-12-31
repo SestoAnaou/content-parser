@@ -1,4 +1,4 @@
-"""Private, short-lived loopback service owned by the macOS window."""
+"""Private, short-lived loopback service owned by a desktop window."""
 
 import os
 import secrets

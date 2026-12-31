@@ -2,6 +2,10 @@ import {t,notice,jobLabel} from './i18n.js'
 import {$,api,icon,platforms,label,esc,key,failure,toast} from './common.js'
 
 export function bridge(command){
+  if(window.shiyeDesktop){
+    window.shiyeDesktop.send(command)
+    return true
+  }
   const channel=window.webkit?.messageHandlers?.desktop
   if(!channel)return false
   channel.postMessage(command)
@@ -50,10 +54,13 @@ export async function showSettings(){
   const row=(name,hint,value)=>'<div><div>'+name+'<small>'+hint+'</small></div>'+value+'</div>'
   try{
     const s=await api('status')
+    const desktop=window.shiyeDesktop
+    const folder=desktop?esc(desktop.data):'~/Library/Application Support/拾页'
+    const reveal=desktop?t('打开文件夹'):t('在访达中打开')
     $('runtime').innerHTML=row(t('语音转写'),t('优先使用平台字幕，无字幕时使用本地模型。'),s.asr?'SenseVoiceSmall · '+t('就绪'):t('未安装'))+
       row(t('图文识别'),t('提取图片文字并标注对应图号。'),s.ocr?'Apple Vision · '+t('就绪'):t('不可用'))+
       row(t('笔记生成'),s.llm?t('原文将发送至已配置的服务。'):t('在本机摘录关键句，无需 API Key。'),s.llm?t('外部模型'):t('本地规则'))+
-      (s.desktop?row(t('知识库位置'),'~/Library/Application Support/拾页','<button data-cmd="folder">'+t('在访达中打开')+'</button>')+
+      (s.desktop?row(t('知识库位置'),folder,'<button data-cmd="folder">'+reveal+'</button>')+
         row(t('第三方组件'),t('查看模型和依赖的来源及许可。'),'<button data-cmd="licenses">'+t('查看许可')+'</button>'):'')
   }catch(e){$('runtime').innerHTML=failure(e)}
 }
@@ -77,7 +84,19 @@ export function initDesktop(){
   $('defaultKeep').onchange=e=>{savePref('keep',e.target.checked);$('keep').checked=e.target.checked}
   $('quickSearch').onclick=()=>{location.hash='library';setTimeout(()=>$('filters').elements.q.focus(),50)}
   document.addEventListener('keydown',e=>{
-    if((e.metaKey||e.ctrlKey)&&e.key==='k'&&!$('modal').open){e.preventDefault();$('quickSearch').click()}
+    if($('modal').open||(!e.metaKey&&!e.ctrlKey)||e.altKey||e.shiftKey)return
+    const key=e.key.toLowerCase()
+    if(key==='k'){e.preventDefault();$('quickSearch').click();return}
+    if(!window.shiyeDesktop)return
+    const route={n:'home',1:'home',2:'library',3:'tasks',',':'settings'}[key]
+    if(route){
+      e.preventDefault()
+      location.hash=route
+      if(key==='n'){
+        document.querySelector('[data-source=text]').click()
+        $('text').focus()
+      }
+    }
   })
   $('refreshTasks').onclick=showTasks
   $('taskList').onclick=async e=>{

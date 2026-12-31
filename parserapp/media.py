@@ -138,7 +138,12 @@ def _ffmpeg(src: Path, args: list[str], check: Check) -> str:
         *args,
     ]
     with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=log)
+        process = subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=log,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
         deadline = time.monotonic() + 240
         try:
             while process.poll() is None:

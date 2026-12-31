@@ -1,0 +1,163 @@
+"""Exercise the shipped binary in an isolated user profile on a clean runner."""
+
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def wait_for(fn, label, timeout=60):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        result = fn()
+        if result:
+            return result
+        time.sleep(0.25)
+    raise TimeoutError(label)
+
+
+def exercise(playwright, binary, profile, video, first):
+    # Only the test harness requests a temporary local Chromium debug port.
+    port_file = profile / "DevToolsActivePort"
+    port_file.unlink(missing_ok=True)
+    child = subprocess.Popen(
+        [str(binary), f"--user-data-dir={profile}", "--remote-debugging-port=0"]
+    )
+    try:
+
+        def port():
+            if child.poll() is not None:
+                raise RuntimeError(f"Early exit: {child.returncode}")
+            if port_file.is_file():
+                return port_file.read_text().splitlines()[0]
+
+        address = "http://127.0.0.1:" + wait_for(port, "debugging port")
+        browser = playwright.chromium.connect_over_cdp(address)
+
+        def window():
+            for context in browser.contexts:
+                for page in context.pages:
+                    if page.url.startswith("http://127.0.0.1:"):
+                        return page
+
+        page = wait_for(window, "desktop window")
+        page.set_default_timeout(30000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.wait_for_selector("#text")
+        assert page.evaluate(
+            "typeof require === 'undefined' && typeof process === 'undefined'"
+        )
+        assert page.locator("#quickSearch kbd").inner_text().startswith("Ctrl")
+        url = page.url.split("#")[0]
+        try:
+            urllib.request.urlopen(url + "api/status", timeout=5)
+            raise AssertionError("Local service accepted an unauthenticated request")
+        except urllib.error.HTTPError as error:
+            assert error.code == 403
+        if first:
+            page.click("#settingsTab")
+            page.wait_for_selector("#runtime > div")
+            assert page.locator("#version").inner_text() == "0.4.0"
+            assert str(profile) in page.locator("#runtime").inner_text()
+            for language in ("en", "ja", "ko", "zh"):
+                page.select_option("#language", language)
+                assert page.locator("html").get_attribute("lang").startswith(language)
+            page.click("[data-mode=dark]")
+            page.click("#defaultKeep")
+            page.click("#homeTab")
+            page.click("#toggleOrigins")
+            page.fill("#text", "https://www.youtube.com/watch?v=abcdefghijk")
+            page.locator("#identified", has_text="YouTube").wait_for()
+            page.fill("#text", "")
+        else:
+            assert page.locator("html").get_attribute("lang") == "zh-Hans"
+            assert page.locator("html").get_attribute("data-theme") == "dark"
+            assert page.is_hidden("#originList")
+            page.wait_for_selector("#latest article")
+        assert page.is_checked("#keep")
+        page.set_input_files("#file", video)
+        page.click("#submit")
+        try:
+            page.wait_for_selector("#detail #edit", timeout=90000)
+        except Exception:
+            print(page.locator("body").inner_text()[:900], flush=True)
+            raise
+        page.wait_for_selector("#hero")
+        page.wait_for_function("document.querySelector('#hero').naturalWidth > 0")
+        page.locator("[data-time]").first.click()
+        assert page.locator("#strip .chosen").count() == 1
+        assert page.locator("#source .line span").first.inner_text()
+        assert page.locator("#player").count() == 1
+        if not first:
+            assert "缓存命中" in page.locator("#detail").inner_text()
+        exported = page.evaluate("""async () => {
+          const links = [...document.querySelectorAll('.detailBar a[download]')]
+          const results = await Promise.all(links.map(async a => (await fetch(a.href)).text()))
+          return results[0].includes('## 转写') && JSON.parse(results[1])[0].transcript.length > 0
+        }""")
+        assert exported
+        page.keyboard.press("Control+k")
+        page.wait_for_selector("input[name=q]:focus")
+        assert page.locator(
+            "#results article"
+        ).first.is_visible() or page.wait_for_selector("#results article")
+        assert not errors, errors
+        print(
+            "Passed:",
+            sys.platform,
+            "new profile" if first else "restart and cache",
+            flush=True,
+        )
+        browser.new_browser_cdp_session().send("Browser.close")
+        child.wait(timeout=20)
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            child.wait(timeout=15)
+
+
+def main():
+    binary = Path(sys.argv[1]).resolve(strict=True)
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
+        profile = Path(tmp) / "Shiye Profile"
+        profile.mkdir()
+        video = Path(tmp) / "语音 test.mp4"
+        ffmpeg = next(
+            (binary.parent / "resources/engine/_internal/imageio_ffmpeg/binaries").glob(
+                "ffmpeg-*"
+            )
+        )
+        subprocess.run(
+            [
+                ffmpeg,
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=320x240:rate=15:duration=5.59",
+                "-i",
+                ROOT / "models/sensevoice/zh.wav",
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "aac",
+                "-shortest",
+                video,
+            ],
+            check=True,
+        )
+        for first in (True, False):
+            exercise(playwright, binary, profile, video, first)
+
+
+if __name__ == "__main__":
+    main()

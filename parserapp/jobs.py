@@ -218,7 +218,12 @@ class Queue:
                     if prior:
                         old_file = self.assets / old["asset_dir"] / Path(prior).name
                         if old_file.is_file():
-                            (folder / old_file.name).hardlink_to(old_file)
+                            target = folder / old_file.name
+                            try:
+                                target.hardlink_to(old_file)
+                            except OSError:
+                                # Some removable and network volumes do not support hard links.
+                                shutil.copyfile(old_file, target)
                             a[k] = public(old_file.name)
             self.lib.save(item, [alias, item_id])
             j.item_id = item_id

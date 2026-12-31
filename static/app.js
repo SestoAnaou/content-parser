@@ -90,7 +90,10 @@ function identify(){
 }
 $('text').oninput=identify
 $('text').onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('submit').disabled)$('composer').requestSubmit()}
-$('paste').onclick=async()=>{if(bridge('paste'))return;try{$('text').value=await navigator.clipboard.readText();identify()}catch{toast(t('请在输入框内使用 ⌘ / Ctrl + V 粘贴'))}$('text').focus()}
+$('paste').onclick=async()=>{
+  if(window.shiyeDesktop){$('text').focus();$('text').select()}
+  if(bridge('paste'))return
+  try{$('text').value=await navigator.clipboard.readText();identify()}catch{toast(t('请在输入框内使用 ⌘ / Ctrl + V 粘贴'))}$('text').focus()}
 
 const steps=['identify','fetch','download','transcribe','frames','summarize','save']
 const seconds=t=>Number(t||0).toFixed(1)+' s'
