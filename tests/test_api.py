@@ -93,3 +93,26 @@ def test_origin_and_file(client):
     assert poll(client, r.json()["id"])["status"] == "done"
     assert not list(main.queue.root.glob("*.wav"))
     assert client.get("/media/%2e%2e/library.sqlite3").status_code == 404
+
+
+def test_desktop_session_and_overview(client, monkeypatch):
+    monkeypatch.setenv("PARSER_SESSION", "local-test-window")
+    assert client.get("/api/status").status_code == 403
+    assert (
+        client.get("/api/jobs", headers={"X-Shiye-Session": "wrong"}).status_code == 403
+    )
+    status = client.get("/api/status", headers={"X-Shiye-Session": "local-test-window"})
+    assert status.json()["desktop"]
+    assert "HttpOnly" in status.headers["set-cookie"]
+    assert client.get("/api/jobs").json() == []
+    monkeypatch.setattr(jobs.adapters, "fetch", lambda *_: {"body": "任务中心测试"})
+    job = poll(client, submit(client))
+    assert client.get("/api/jobs").json()[0]["id"] == job["id"]
+    client.patch("/api/items/" + job["item_id"], json={"favorite": True})
+    assert client.get("/api/overview").json() == dict(counts={"web": 1}, favorites=1)
+    assert (
+        client.get(
+            "/api/items", headers={"Origin": "https://untrusted.example"}
+        ).status_code
+        == 403
+    )

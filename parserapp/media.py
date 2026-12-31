@@ -1,3 +1,5 @@
+import os
+
 """Offline processing. Remote bytes reach codecs only through net.download."""
 
 import math
@@ -18,7 +20,9 @@ from PIL import Image, ImageDraw
 
 from . import net
 
-MODELS = Path(__file__).resolve().parents[1] / "models"
+MODELS = Path(
+    os.getenv("PARSER_MODELS", Path(__file__).resolve().parents[1] / "models")
+)
 SV = MODELS / "sensevoice"
 WHISPER = MODELS / "whisper"
 LOCK = threading.Lock()

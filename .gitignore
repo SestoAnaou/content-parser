@@ -16,3 +16,9 @@ cookies*.txt
 
 # Local project briefs
 *任务书*
+
+# macOS build products
+/build/
+/dist/
+*.dmg
+*.app/

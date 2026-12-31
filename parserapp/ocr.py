@@ -7,7 +7,11 @@ import subprocess
 import time
 from typing import Callable
 
-BINARY = Path(__file__).resolve().parents[1] / ".venv/bin/content-ocr"
+BINARY = Path(
+    os.getenv(
+        "PARSER_OCR_BIN", Path(__file__).resolve().parents[1] / ".venv/bin/content-ocr"
+    )
+)
 
 
 def extract(item: dict, folder: Path, stage: Callable, check: Callable):

@@ -1,5 +1,7 @@
 // Only static, local SVG paths. Content returned by adapters is always escaped.
 const paths = {
+  queue:'M9 6h12M9 12h12M9 18h12M3 5l1 1 2-2M3 11l1 1 2-2M4 18h.5',
+  gear:'M10 3h4l.7 2.1 2 .9 2.1-1 2.1 3.5-1.6 1.6v3.8l1.6 1.6-2.1 3.5-2.1-1-2 .9L14 21h-4l-.7-2.1-2-.9-2.1 1-2.1-3.5 1.6-1.6v-3.8L3.1 8.5 5.2 5l2.1 1 2-.9z M15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0',
   scan:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M3 12h18',
   books:'M3 4h4v16H3zM10 4v16m4-15 4-1 4 15-4 1z',
   link:'M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7L11.5 5M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.5-1.7',

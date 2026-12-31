@@ -1,0 +1,17 @@
+拾页 · 第三方组件
+
+SenseVoiceSmall 语音识别模型
+作者：FunAudioLLM / 阿里巴巴集团。模型名称 SenseVoiceSmall，FunASR Model Open Source License v1.1，条款见 FunASR.txt。
+https://huggingface.co/FunAudioLLM/SenseVoiceSmall
+ONNX int8 转换来自 sherpa-onnx / csukuangfj
+https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+推理引擎 sherpa-onnx (Apache 2.0) 和 ONNX Runtime (MIT)
+https://github.com/k2-fsa/sherpa-onnx
+https://github.com/microsoft/onnxruntime
+
+FFmpeg 9.0，Copyright © 2000–2026 the FFmpeg developers。
+通过 imageio-ffmpeg 分发的独立命令行工具，以子进程方式调用，GPL v2 或更新版本。许可证见 FFmpeg-GPLv2.txt。
+源代码 https://ffmpeg.org/releases/ffmpeg-9.0.tar.xz
+发行工具 https://github.com/imageio/imageio-ffmpeg
+具体编译配置与版本见 FFmpeg-build.txt。
+其他 Python 组件许可见同目录下的各组件文件。

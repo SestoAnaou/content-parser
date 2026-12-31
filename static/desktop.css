@@ -1,0 +1,79 @@
+#foot{display:flex;align-items:center;gap:3px}
+#settingsTab{color:var(--sub)}
+#settingsTab.current{color:var(--accent)}
+#player{display:block;width:100%;max-height:330px;background:#111;border-radius:10px;margin:12px 0}
+#tasks,#settings{max-width:860px;margin:auto}
+#settings h3{margin-top:28px}
+.preferences>div,.job{padding:18px 20px}
+.preferences>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.preferences>div+div,.job+.job{border-top:1px solid var(--line)}
+.preferences small,.job small{display:block;margin-top:4px}
+.preferences button,.preferences a{font-size:13px;flex:none}
+#taskList{margin-top:20px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.jobName{min-width:0}
+.jobName strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job .row>a{flex:none}
+.desk{display:none}
+@media(min-width:850px){
+:root{--rail:210px;--bg:#fbfcfe;--line:#e2e6ec;--shadow:0 2px 4px #19305404;--side:#f0f3f8;--chosen:#dfe7fa}
+:root[data-theme=dark]{--side:#171c25;--chosen:#293752;--bg:#10151d;--line:#303845}
+body{padding-left:var(--rail);font-size:14px}
+header{width:var(--rail);height:100vh;position:fixed;inset:0 auto 0 0;border:0;border-right:1px solid var(--line);background:var(--side);overflow:auto;user-select:none;-webkit-user-select:none}
+.desk{display:flex}
+.bar{align-items:stretch;min-height:100%;height:auto;width:100%;padding:24px 14px 12px;gap:4px;flex-direction:column}
+.brand{gap:10px;font-size:20px;padding-left:8px;margin-bottom:16px}
+.brand img{width:32px;height:32px}
+#quickSearch{font-size:13px;color:var(--sub);height:34px;justify-content:flex-start;padding:0 9px;background:var(--paper);margin-bottom:13px}
+kbd{font:11px -apple-system,BlinkMacSystemFont,sans-serif}
+#quickSearch kbd{margin-left:auto}
+#quickSearch svg{width:15px}
+nav,#origins{flex-direction:column;height:auto;gap:3px;align-items:stretch;margin:0}
+nav a,#originList a,#settingsTab{width:100%;padding:0 11px;gap:11px;height:37px;font-size:14px;color:var(--ink);border:none;border-radius:8px}
+nav svg,#settingsTab svg{width:17px;height:17px;color:var(--sub)}
+nav a.current,#originList a.current,#settingsTab.current{background:var(--chosen);color:var(--accent);font-weight:600}
+nav a.current svg{color:inherit}
+nav a:hover,#settingsTab:hover,#originList a:hover{background:var(--chosen)}
+nav a span,#originList a span{margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+#origins h4{font-size:12px;color:var(--sub);font-weight:500;margin:18px 11px 4px}
+#originList a{height:33px;font-size:13px}
+#originList b{display:grid;place-items:center;border-radius:5px;color:white;width:17px;height:17px;font:600 11px/1 -apple-system,sans-serif;background:#22242a}
+#originList .bilibili{background:#ef78a0}
+#originList .youtube,#originList .xhs{background:#ee3446}
+#originList .youtube{font-size:8px}
+#originList .web{background:#527bcd}
+#originList .local{background:#75829c}
+#foot{border-top:1px solid var(--line);padding-top:8px;margin-top:4px;justify-content:space-between}
+#status{font-size:12px;padding:0 10px}
+main{width:min(100% - 72px,1140px);margin:36px auto 70px}
+#home{max-width:990px}
+h1{font-size:24px;letter-spacing:-.3px}
+.heading{margin-bottom:18px}
+#text{min-height:96px;font-size:15px}
+#composer{padding:19px 22px 16px;box-shadow:0 3px 12px #18325906,0 1px 3px #18325905}
+#submit{height:38px;padding:0 14px;gap:12px;border-radius:9px}
+#submit svg{display:none}
+#submit kbd{color:#ffffffbf}
+#platforms{font-size:12px;gap:14px}
+#platforms b{width:15px;height:15px;font-size:10px}
+.recent{margin-top:32px}
+#latest.list article{padding:12px 18px}
+#latest .thumb{height:51px;width:76px}
+.info strong{font-size:14px}
+.info small{font-size:12px}
+#latest article:hover{background:var(--soft)}
+#latest{overflow:hidden}
+#toast{left:calc(50% + var(--rail)/2)}
+#settings,#tasks{margin-top:4px}
+@media(max-width:1030px){:root{--rail:184px}main{width:calc(100% - 44px)}.bar{padding-inline:10px}#platforms{gap:10px}.columns{grid-template-columns:1fr}}
+}
+@media(max-width:849px){
+nav{gap:10px;margin-left:8px}
+nav a{font-size:13px;padding:0}
+#foot{gap:0}
+#foot .icon{width:27px}
+#settingsTab svg{width:17px;height:17px}
+#activeCount{display:none}
+.status,.brand img{display:none}
+#settings .preferences>div{flex-wrap:wrap}
+}
+@media(max-width:430px){.brand{display:none}.bar{justify-content:space-between}nav{margin:0}#foot{gap:5px}}

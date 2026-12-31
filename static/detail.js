@@ -41,15 +41,17 @@ function source(i){
   const a=i.assets,frames=a.frames||[],images=a.images||[]
   const thumbs=[...(a.cover&&!images.includes(a.cover)&&!frames.some(f=>f.path===a.cover)?[{path:a.cover,caption:'封面'}]:[]),...images.map((path,k)=>({path,caption:'图 '+(k+1)})),...frames.map(f=>({...f,caption:stamp(f.start)}))]
   const gallery=thumbs.length?'<button id="viewer" aria-label="放大图片"><img id="hero" alt="内容预览"></button><div id="strip">'+thumbs.map((pic,k)=>'<button data-pic="'+k+'"><img loading="lazy" src="'+media(pic.path)+'" alt="">'+esc(pic.caption)+'</button>').join('')+'</div>':''
+  const playable=media(a.original)
+  const player=playable?'<video id="player" controls preload="metadata" playsinline src="'+playable+'"></video>':''
   const downloads=[['sheet','关键帧总览'],['original','下载原文件'],['audio','分离音轨']].map(([key,text])=>media(a[key])?'<a download href="'+media(a[key])+'">'+text+' ↓</a>':'').join('')
   const lines=i.transcript||[],chapters=i.chapters||[]
-  const transcript=lines.length?'<h3>字幕与转写</h3><div class="scrollText">'+lines.map(s=>'<div class="line">'+(frames.length?'<button data-time="'+Number(s.start)+'">'+stamp(s.start)+'</button>':'<small>'+stamp(s.start)+'</small>')+'<span>'+esc(s.text)+'</span></div>').join('')+'</div>':''
+  const transcript=lines.length?'<h3>字幕与转写</h3><div class="scrollText">'+lines.map(s=>'<div class="line">'+(frames.length||playable?'<button data-time="'+Number(s.start)+'">'+stamp(s.start)+'</button>':'<small>'+stamp(s.start)+'</small>')+'<span>'+esc(s.text)+'</span></div>').join('')+'</div>':''
   const body=i.body?'<h3>原文</h3><div class="scrollText body">'+esc(i.body)+'</div>':''
   const imageText=(i.image_text||[]).map((text,k)=>text?'<details><summary>图 '+(k+1)+' · 文字识别</summary><div class="body">'+esc(text)+'</div></details>':'').join('')
   const chapterList=chapters.length?'<h3>章节</h3>'+chapters.map(c=>'<p>'+(typeof c==='string'?esc(c):(c.start==null?'':stamp(c.start)+'　')+esc(c.title||c.text))+'</p>').join(''):''
-  $('source').innerHTML='<h2>原始内容</h2>'+gallery+'<div class="downloads">'+downloads+'</div>'+chapterList+transcript+body+imageText+
+  $('source').innerHTML='<h2>原始内容</h2>'+player+gallery+'<div class="downloads">'+downloads+'</div>'+chapterList+transcript+body+imageText+
     (gallery||transcript||body?'':'<p>未获取画面或文字，请检查字幕或本地转写模型后重试。</p>')
-  if(!thumbs.length)return
+  if(!thumbs.length&&!player)return
   function show(idx,scroll){
     const pic=thumbs[idx]
     $('hero').src=media(pic.path)
@@ -62,13 +64,15 @@ function source(i){
       if($('viewer').getBoundingClientRect().top<0)$('viewer').scrollIntoView({block:'center'})
     }
   }
-  show(0,false)
+  if(thumbs.length)show(0,false)
   $('source').onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
     if(b.dataset.pic!=null)show(Number(b.dataset.pic),false)
     if(b.dataset.time!=null){
       const t=Number(b.dataset.time)
+      if($('player'))$('player').currentTime=t
+      if(!frames.length)return
       const idx=frames.reduce((best,f,k)=>Math.abs(f.start-t)<Math.abs(frames[best].start-t)?k:best,0)
       show(thumbs.length-frames.length+idx,true)
     }
@@ -99,7 +103,7 @@ export async function detail(id,prev,job){
     const stages={identify:'识别',fetch:'抓取',download:'下载',transcribe:'转写',frames:'抽帧',summarize:'总结',save:'入库'}
     const current=job?.item_id===i.id?job:null
     const times=Object.entries(current&&!current.cached?current.timings:i.timings||{}).map(([k,t])=>esc(stages[k])+' '+Number(t).toFixed(2)+' s').join('　')
-    root.innerHTML='<div class="row detailBar"><a href="#'+prev+'">'+icon('back')+'返回'+(prev==='library'?'知识库':'解析台')+'</a><div class="spacer"></div>'+star(i)+exportsFor([i.id])+'</div>'+
+    root.innerHTML='<div class="row detailBar"><a href="#'+encodeURIComponent(prev)+'">'+icon('back')+'返回'+(prev==='home'?'工作台':prev==='tasks'?'任务中心':'知识库')+'</a><div class="spacer"></div>'+star(i)+exportsFor([i.id])+'</div>'+
       '<h1>'+esc(i.title)+'</h1><div class="meta">'+meta.filter(Boolean).map(esc).join(' · ')+' '+link+'</div>'+
       (current?.cached?'<small>缓存命中 · '+Number(current.elapsed).toFixed(2)+' s</small>':'')+
       (times?'<details><summary>解析耗时'+(current&&!current.cached?' · '+Number(current.elapsed).toFixed(2)+' s':'')+'</summary><small>'+times+'</small></details>':'')+

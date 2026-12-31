@@ -1,4 +1,5 @@
 import hashlib
+import secrets
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -8,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel
-from . import adapters, media, notes
+from . import adapters, media, notes, ocr
 from .jobs import Queue, Source
 from .library import dump
 
@@ -24,6 +25,12 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 
 @app.middleware("http")
 async def protect(request: Request, call_next):
+    session = os.getenv("PARSER_SESSION")
+    if session:
+        ticket = request.headers.get("x-shiye-session", "")
+        cookie = request.cookies.get("shiye", "")
+        if not secrets.compare_digest(session.encode(), (ticket or cookie).encode()):
+            return JSONResponse({"detail": "请从拾页应用内访问"}, 403)
     origin = request.headers.get("origin")
     if (
         origin and origin != "http://" + request.headers.get("host", "")
@@ -40,6 +47,8 @@ async def protect(request: Request, call_next):
     if request.method == "PATCH" and int(total) > 1024 * 1024:
         return JSONResponse({"detail": "笔记过长"}, 413)
     r = await call_next(request)
+    if session and ticket:
+        r.set_cookie("shiye", session, httponly=True, samesite="strict", path="/")
     r.headers.update(
         {
             "X-Content-Type-Options": "nosniff",
@@ -63,7 +72,33 @@ def index():
 
 @app.get("/api/status")
 def status():
-    return dict(asr=media.asr_ready(), llm=notes.configured())
+    return dict(
+        asr=media.asr_ready(),
+        llm=notes.configured(),
+        ocr=ocr.BINARY.is_file() and os.getenv("PARSER_OCR") != "0",
+        desktop=bool(os.getenv("PARSER_SESSION")),
+    )
+
+
+@app.get("/api/jobs")
+def tasks():
+    with queue.lock:
+        jobs = list(queue.jobs.values())
+    return [
+        dict(j.view(), name=j.source.name or j.source.text[:120])
+        for j in reversed(jobs)
+    ]
+
+
+@app.get("/api/overview")
+def overview():
+    with queue.lib.connect() as db:
+        rows = db.execute(
+            "SELECT platform, count(*),sum(json_extract(data,'$.favorite')) FROM items GROUP BY platform"
+        ).fetchall()
+    return dict(
+        counts={r[0]: r[1] for r in rows}, favorites=sum(r[2] or 0 for r in rows)
+    )
 
 
 @app.get("/api/identify")

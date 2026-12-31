@@ -2,7 +2,17 @@
 
 把公开分享文案、网页或本地音视频整理成可搜索的笔记。服务只监听本机，默认用本地规则提取笔记，无需账号或 API Key。
 
-## 开始使用
+## 安装 Mac 桌面版
+
+[下载拾页 v0.2.0 · Apple Silicon](https://github.com/SestoAnaou/content-parser/releases/tag/v0.2.0)　|　[安装说明与限制](macos/RELEASE.md)
+
+下载 DMG 后把「拾页」拖进 Applications。已内置 Python 运行环境、FFmpeg、SenseVoiceSmall 和 Apple Vision 识图程序。无需运行终端。此版本未使用 Apple Developer ID 签名，也未公证，首次打开可能受到系统限制。构建目标 macOS 13+，实测环境为 macOS 27.3 arm64。
+
+使用 ⌘N 新建解析，⌘K 搜索笔记，⌘3 打开任务中心，⌘, 打开设置。任务中心仅显示本次会话。关闭最后一个窗口会退出应用。应用按次分配回环端口，仅接受当前应用会话的请求。外部网页在系统浏览器中打开。桌面版默认只在本机总结。
+
+桌面版的数据库和媒体存放在 `~/Library/Application Support/拾页`。从设置中可在访达打开该目录。桌面版与源码版独立存储，不会自动读写旧知识库。需要迁移时，请退出两个版本、分别备份两个目录。仅在桌面版尚无笔记时，将源码版 data 中的 library.sqlite3 和 media 一起复制到桌面版数据目录。不要覆盖已有笔记。
+
+## 启动源码版
 
 macOS 用户可双击 **启动.command**。如果服务已在运行，它会直接打开浏览器。如果是新启动，请保持终端窗口开启，按 Control+C 停止服务。
 
@@ -14,7 +24,7 @@ macOS 用户可双击 **启动.command**。如果服务已在运行，它会直�
 
 打开 [本机解析台](http://127.0.0.1:8765/) 或 [知识库](http://127.0.0.1:8765/#library)。端口被占用时用 `PORT=8766 ./start.sh`，访问地址中的端口也要相应修改。
 
-1. 粘贴包含完整 http(s) 链接的分享文案，或切到「本地文件」拖入音视频。一次处理第一个链接。按 ⌘/Ctrl+Enter 提交。
+1. 粘贴包含完整 http(s) 链接的分享文案，或切到「本地文件」拖入音视频。一般分享文案提取首个链接。批量时直接粘贴每行一个完整链接，最多 20 行。按 ⌘/Ctrl+Enter 提交。
 2. 等待解析，失败时查看具体阶段和提示。可取消或重试。下载和识别会在分块、分段或当前网络操作结束后响应取消。入库事务开始后不可取消。
 3. 点时间戳查看最接近的画面，点图放大。图文的识别结果在每张图对应的折叠区。笔记可编辑、收藏并下载。
 4. 在知识库搜索标题、正文、转写、图片文字或笔记。日期按本机收录日期筛选，作者支持部分匹配，标签按完整名称匹配。勾选条目后可批量导出 Markdown 或 JSON，每次最多 250 条。JSON 是条目数组，媒体用本机服务相对路径表示，不内嵌视频或图片。
@@ -22,7 +32,7 @@ macOS 用户可双击 **启动.command**。如果服务已在运行，它会直�
 
 ## 环境与安装
 
-已验证 macOS arm64、Python 3.12.16、FFmpeg 9.0 和 Node 24.22.3。使用 FastAPI、两线程本地队列、SQLite FTS5 和原生 JavaScript 模块。应用只有解析台、详情和知识库三个视图，静态资源由同一服务提供，免去 Node 构建和第二个进程。FFmpeg 由 imageio-ffmpeg 提供。
+已验证 macOS arm64、Python 3.12.16、FFmpeg 9.0 和 Node 24.22.3。使用 FastAPI、两线程本地队列、SQLite FTS5 和原生 JavaScript 模块。工作台、详情、知识库、收藏、任务中心和设置共用同一前端，静态资源由同一服务提供，免去 Node 构建和第二个进程。FFmpeg 由 imageio-ffmpeg 提供。
 
 克隆仓库后进入项目目录。仓库不包含虚拟环境、语音模型和本地知识库。需要 uv 或 Python 3.11+（推荐 3.12，SQLite 需支持 FTS5 trigram）、curl 和 POSIX shell。首次运行启动脚本会安装 requirements.txt 中的依赖，之后在依赖未变化时可离线启动。下载模型是单独的显式步骤。
 
@@ -67,3 +77,20 @@ uv pip install playwright
 ```
 
 验收脚本遇到外部平台不可用时会报告失败并返回非零退出码。浏览器脚本使用临时浏览器会话，将页面截图保存到 data 目录。详见 [本机验收记录](验收记录.md)。
+
+
+## 从源码构建 Apple Silicon 版
+
+需要 macOS、Apple Silicon、Xcode Command Line Tools、uv 和约 3 GB 可用空间。在项目根目录执行以下命令。第三方许可和来源见 [组件说明](macos/notices/来源说明.txt)。发行版包含 FunAudioLLM / 阿里巴巴集团的 SenseVoiceSmall，采用 sherpa-onnx 的 int8 转换。
+
+```sh
+uv venv --python 3.12
+uv pip install -r requirements.txt pyinstaller==6.22.3
+.venv/bin/python scripts/download_model.py --mirror
+.venv/bin/python -m pytest -q
+./macos/build.sh
+./macos/package.sh
+./macos/verify.sh
+```
+
+构建使用 Swift AppKit、WKWebView 和 PyInstaller。只生成本地 ad-hoc 完整性签名，不使用开发者证书。DMG 和 SHA256SUMS.txt 在 dist 目录下。verify.sh 从只读镜像检查原生窗口、临时知识库、上传和导出、打包后的 ASR、抽帧及缓存。另加 `--online` 可测试两条公开抖音链接。模型目录内需要中文测试样本 zh.wav，该样本不进入安装包。

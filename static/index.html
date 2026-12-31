@@ -6,17 +6,27 @@
 <title>拾页 · 内容解析工具</title>
 <link rel="icon" href="/static/mark.svg">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/desktop.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
 <header><div class="bar">
 <a class="brand" href="#home"><img src="/static/mark.svg" alt="" width="35" height="35">拾页</a>
-<nav><a href="#home" id="homeTab"><i data-icon="scan"></i>解析台</a><a href="#library" id="libraryTab"><i data-icon="books"></i>知识库</a></nav>
+<button id="quickSearch" class="desk"><i data-icon="search"></i>搜索笔记<kbd>⌘ K</kbd></button>
+<nav>
+<a href="#home" id="homeTab"><i data-icon="scan"></i>工作台</a>
+<a href="#library" id="libraryTab"><i data-icon="books"></i>知识库<span id="total" class="desk"></span></a>
+<a href="#favorites" class="desk" id="favoritesTab"><i data-icon="star"></i>我的收藏<span id="favCount"></span></a>
+<a href="#tasks" id="tasksTab"><i data-icon="queue"></i>任务中心<span id="activeCount"></span></a>
+</nav>
+<div class="desk" id="origins"><h4>内容来源</h4><div id="originList"></div></div>
 <div class="spacer"></div>
+<a id="settingsTab" href="#settings" aria-label="设置"><i data-icon="gear"></i><span class="desk">设置</span></a>
+<div id="foot">
 <button class="status bare" id="status"><span class="dot"></span><span id="mode">连接中</span></button>
 <button class="icon" id="theme" title="切换显示模式" aria-label="切换显示模式"></button>
 <button class="icon" id="help" title="使用帮助" aria-label="使用帮助"><i data-icon="help"></i></button>
-</div></header>
+</div></div></header>
 <main>
 <section id="home" hidden>
 <div class="row heading"><h1>新建解析</h1>
@@ -26,7 +36,7 @@
 </div></div>
 <form id="composer" class="panel">
 <div id="linkBox">
-<textarea id="text" aria-label="链接或分享文案" maxlength="12000" placeholder="粘贴公开链接或整段分享文案，自动提取正文、字幕和图片…"></textarea>
+<textarea id="text" aria-label="链接或分享文案" maxlength="12000" placeholder="粘贴链接或分享文案，批量解析时每行一个链接…"></textarea>
 <div class="row inputFoot"><span id="identified" aria-live="polite"></span><button type="button" class="small" id="paste"><i data-icon="clipboard"></i>粘贴</button></div>
 </div>
 <div id="fileBox" hidden>
@@ -36,7 +46,7 @@
 <div class="row actions">
 <label><input type="checkbox" id="keep">保留原文件</label>
 <label><input type="checkbox" id="force">强制重新解析</label>
-<div class="spacer"></div><button class="primary" id="submit"><i data-icon="arrow"></i>开始解析</button>
+<div class="spacer"></div><button class="primary" id="submit"><i data-icon="arrow"></i>开始解析<kbd class="desk">⌘ ↵</kbd></button>
 </div>
 </form>
 <p id="inputError" role="alert" hidden></p>
@@ -46,7 +56,7 @@
 <div id="latest"></div>
 </section>
 <section id="library" hidden>
-<div class="row heading"><h1>知识库</h1><a class="primary" href="#home"><i data-icon="plus"></i>新建解析</a></div>
+<div class="row heading"><h1 id="libTitle">知识库</h1><a class="primary" href="#home"><i data-icon="plus"></i>新建解析</a></div>
 <form id="filters">
 <div class="row">
 <label class="search"><i data-icon="search"></i><input name="q" type="search" aria-label="搜索知识库" placeholder="搜索标题、正文、转写或笔记"></label>
@@ -72,6 +82,26 @@
 </div></div>
 </form>
 <div id="results"></div>
+</section>
+<section id="tasks" hidden>
+<div class="row heading"><h1>任务中心</h1><a class="primary" href="#home"><i data-icon="plus"></i>新建解析</a></div>
+<div class="row"><small>显示本次启动后的任务，解析结果会保存在知识库。</small><button id="refreshTasks" class="small">刷新</button></div>
+<div id="taskList"></div>
+</section>
+<section id="settings" hidden>
+<div class="row heading"><h1>设置</h1><small>拾页 · 0.2.0</small></div>
+<h3>使用偏好</h3>
+<div class="panel preferences">
+<div><div>显示模式<small>切换浅色或深色界面</small></div><button id="appearance">切换</button></div>
+<div><div>默认保留音视频原件<small>关闭时只保存转写、关键帧和笔记，不影响已有文件。</small></div><input type="checkbox" id="defaultKeep" aria-label="默认保留原件"></div>
+</div>
+<h3>解析与存储</h3>
+<div id="runtime" class="panel preferences"></div>
+<h3>关于拾页</h3>
+<div class="panel preferences">
+<div><div>使用帮助<small>了解导入、缓存和快捷键</small></div><button id="guide">查看帮助</button></div>
+<div><div>GitHub Releases<small>查看最新版本和更新说明</small></div><a target="_blank" rel="noreferrer" class="button" href="https://github.com/SestoAnaou/content-parser/releases">前往下载</a></div>
+</div>
 </section>
 <section id="detail" hidden></section>
 </main>
