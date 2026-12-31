@@ -14,7 +14,9 @@ def main():
     os.umask(0o077)
     resources = Path(sys.executable).resolve().parents[1]
     os.environ["PARSER_MODELS"] = str(resources / "models")
-    os.environ["PARSER_OCR_BIN"] = str(resources / "content-ocr")
+    helper = "content-ocr.exe" if sys.platform == "win32" else "content-ocr"
+    directory = resources if sys.platform == "darwin" else resources / "ocr"
+    os.environ["PARSER_OCR_BIN"] = str(directory / helper)
     os.environ["PARSER_SESSION"] = secrets.token_urlsafe(32)
     from parserapp.main import app, queue
 

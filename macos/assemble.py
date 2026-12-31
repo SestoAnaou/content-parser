@@ -1,6 +1,7 @@
 """Assemble a new .app from a clean allowlist. No user library or samples."""
 
 import hashlib
+import json
 import importlib.metadata as metadata
 import pathlib
 import plistlib
@@ -13,7 +14,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from scripts.download_model import FILES
 
-version = "0.3.1"
+version = json.loads((root / "desktop/package.json").read_text())["version"]
 app = root / "build" / "stage" / "拾页.app"
 contents = app / "Contents"
 exe = contents / "MacOS"
@@ -29,7 +30,7 @@ info = dict(
     CFBundleExecutable="Shiye",
     CFBundlePackageType="APPL",
     CFBundleShortVersionString=version,
-    CFBundleVersion="4",
+    CFBundleVersion="5",
     CFBundleLocalizations=["zh-Hans", "en", "ja", "ko"],
     CFBundleIconFile="Shiye.icns",
     CFBundleDevelopmentRegion="zh_CN",
@@ -46,6 +47,8 @@ shutil.copy2(root / "build/content-ocr", res / "content-ocr")
 shutil.copytree(root / "build/runtime/ShiyeEngine", res / "engine", symlinks=True)
 static = res / "engine/_internal/static"
 static.mkdir()
+(static.parent / "desktop").mkdir()
+shutil.copy2(root / "desktop/package.json", static.parent / "desktop")
 for f in (root / "static").iterdir():
     if f.name == "messages.json" or f.suffix in (".html", ".js", ".css", ".svg"):
         shutil.copy2(f, static / f.name)
@@ -53,6 +56,9 @@ models = res / "models/sensevoice"
 models.mkdir(parents=True)
 for name in ("tokens.txt", "model.int8.onnx", "LICENSE"):
     f = root / "models/sensevoice" / name
+    # Some upstream archives omit the link file. The full license is in Licenses/FunASR.txt.
+    if name == "LICENSE" and not f.exists():
+        continue
     with f.open("rb") as src:
         if hashlib.file_digest(src, "sha256").hexdigest() != FILES[name]:
             raise SystemExit("Model digest mismatch: " + name)

@@ -54,11 +54,12 @@ export async function showSettings(){
   const row=(name,hint,value)=>'<div><div>'+name+'<small>'+hint+'</small></div>'+value+'</div>'
   try{
     const s=await api('status')
+    $('version').textContent=s.version
     const desktop=window.shiyeDesktop
     const folder=desktop?esc(desktop.data):'~/Library/Application Support/拾页'
     const reveal=desktop?t('打开文件夹'):t('在访达中打开')
     $('runtime').innerHTML=row(t('语音转写'),t('优先使用平台字幕，无字幕时使用本地模型。'),s.asr?'SenseVoiceSmall · '+t('就绪'):t('未安装'))+
-      row(t('图文识别'),t('提取图片文字并标注对应图号。'),s.ocr?'Apple Vision · '+t('就绪'):t('不可用'))+
+      row(t('图文识别'),t('提取图片文字并标注对应图号。'),s.ocr?esc(s.ocr_engine)+' · '+t('就绪'):t('不可用'))+
       row(t('笔记生成'),s.llm?t('原文将发送至已配置的服务。'):t('在本机摘录关键句，无需 API Key。'),s.llm?t('外部模型'):t('本地规则'))+
       (s.desktop?row(t('知识库位置'),folder,'<button data-cmd="folder">'+reveal+'</button>')+
         row(t('第三方组件'),t('查看模型和依赖的来源及许可。'),'<button data-cmd="licenses">'+t('查看许可')+'</button>'):'')

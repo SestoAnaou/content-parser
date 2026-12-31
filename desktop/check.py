@@ -96,6 +96,8 @@ def exercise(playwright, binary, profile, video, first):
             version = json.loads((ROOT / "desktop/package.json").read_text())["version"]
             assert page.locator("#version").inner_text() == version
             assert str(profile) in page.locator("#runtime").inner_text()
+            assert "RapidOCR" in page.locator("#runtime").inner_text()
+            assert page.evaluate("window.shiyeDesktop.version") == version
             for language in ("en", "ja", "ko", "zh"):
                 page.select_option("#language", language)
                 assert page.locator("html").get_attribute("lang").startswith(language)

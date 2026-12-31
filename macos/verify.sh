@@ -10,3 +10,4 @@ test "$(readlink "$mount/Applications")" = /Applications
 codesign --verify --strict "$app"
 "$app/Contents/MacOS/Shiye" --smoke-test
 .venv/bin/python macos/check.py "$app" "$@"
+.venv/bin/python desktop/check_ocr.py "$app/Contents/Resources/content-ocr"

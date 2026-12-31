@@ -80,6 +80,48 @@ def runtime(work, app):
         CopyIcons_FromIco(str(app / "Shiye.exe"), [str(work / "shiye.ico")])
 
 
+OCR_MODELS = {
+    "ch_PP-OCRv4_det_infer.onnx": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+    "ch_PP-OCRv4_rec_infer.onnx": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+    "ch_ppocr_mobile_v2.0_cls_infer.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+}
+
+
+def ocr_worker(work, res):
+    # Separate executables keep the speech and OCR copies of ONNX Runtime isolated.
+    run(
+        sys.executable,
+        "-m",
+        "PyInstaller",
+        "--noconfirm",
+        "--onedir",
+        "--name",
+        "content-ocr",
+        "--specpath",
+        work,
+        "--workpath",
+        work / "freeze",
+        "--distpath",
+        work / "runtime",
+        "--collect-data",
+        "rapidocr_onnxruntime",
+        "--collect-binaries",
+        "onnxruntime",
+        "--exclude-module",
+        "sherpa_onnx",
+        "--exclude-module",
+        "tkinter",
+        "--exclude-module",
+        "playwright",
+        "--exclude-module",
+        "pytest",
+        "desktop/ocr_worker.py",
+    )
+    (work / "runtime/content-ocr").rename(res / "ocr")
+    for name, digest in OCR_MODELS.items():
+        verify(res / "ocr/_internal/rapidocr_onnxruntime/models" / name, digest)
+
+
 def engine(work, app):
     res = app / "resources"
     run(
@@ -119,7 +161,10 @@ def engine(work, app):
         "parserapp/desktop_engine.py",
     )
     (work / "runtime/ShiyeEngine").rename(res / "engine")
+    ocr_worker(work, res)
     internal = res / "engine/_internal"
+    (internal / "desktop").mkdir()
+    shutil.copy2(ROOT / "desktop/package.json", internal / "desktop")
     static = internal / "static"
     static.mkdir()
     for path in (ROOT / "static").iterdir():
@@ -136,6 +181,7 @@ def engine(work, app):
         shutil.copy2(src, model)
     licenses = res / "Licenses"
     shutil.copytree(ROOT / "macos/notices", licenses)
+    shutil.copy2(ROOT / "desktop/OCR-NOTICE.txt", licenses)
     prefix = Path(sys.base_prefix)
     lib = prefix / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}"
     python_license = (prefix if WIN else lib) / "LICENSE.txt"
@@ -152,6 +198,7 @@ def engine(work, app):
                 dest = licenses / dist.metadata["Name"] / path.name
                 dest.parent.mkdir(exist_ok=True)
                 shutil.copyfile(dist.locate_file(path), dest)
+    shutil.copy2(ROOT / "desktop/Apache-2.0.txt", licenses / "Apache-2.0.txt")
     ffmpeg = next((internal / "imageio_ffmpeg/binaries").glob("ffmpeg-*"))
     (licenses / "FFmpeg-build.txt").write_bytes(
         subprocess.check_output([ffmpeg, "-version"])

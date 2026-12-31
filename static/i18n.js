@@ -4,7 +4,6 @@ const supported = ['zh','en','ja','ko']
 const desktop = window.shiyeDesktop
 if (desktop) {
   for (const [key,value] of Object.entries(desktop.prefs)) localStorage.setItem(key,value)
-  document.getElementById('version').textContent=desktop.version
   for (const key of document.querySelectorAll('kbd')) key.textContent=key.textContent.replace('⌘','Ctrl')
 }
 const system = window.shiyeSystemLanguage || desktop?.language || navigator.language

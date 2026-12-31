@@ -1,0 +1,9 @@
+拾页 · Windows / Linux 离线文字识别
+
+RapidOCR (rapidocr-onnxruntime 1.4.4), RapidAI contributors
+https://github.com/RapidAI/RapidOCR
+PP-OCRv4 Chinese and English detection, recognition and angle classification
+PaddleOCR contributors, https://github.com/PaddlePaddle/PaddleOCR
+The bundled model files are distributed with rapidocr-onnxruntime.
+Apache License 2.0, see Apache-2.0.txt.
+ONNX Runtime, Microsoft Corporation, MIT, https://github.com/microsoft/onnxruntime

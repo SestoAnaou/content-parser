@@ -1,4 +1,5 @@
 import hashlib
+import json
 import secrets
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ from .jobs import Queue, Source
 from .library import dump
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = json.loads((ROOT / "desktop/package.json").read_text(encoding="utf-8"))["version"]
 LIMIT = 200 * 1024**2
 EXT = set(
     "mp4 m4v mov mkv webm avi flv ts mpeg mpg mp3 wav aac m4a flac ogg opus wma aiff caf amr".split()
@@ -75,7 +77,9 @@ def status():
     return dict(
         asr=media.asr_ready(),
         llm=notes.configured(),
-        ocr=ocr.BINARY.is_file() and os.getenv("PARSER_OCR") != "0",
+        version=VERSION,
+        ocr=bool(ocr.provider()),
+        ocr_engine=ocr.provider(),
         desktop=bool(os.getenv("PARSER_SESSION")),
     )
 

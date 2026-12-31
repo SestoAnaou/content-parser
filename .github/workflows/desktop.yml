@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: Create a draft GitHub Release after both platforms pass
+        description: Create a draft GitHub Release after all three platforms pass
         type: boolean
         default: false
 
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04]
+        os: [windows-2025, ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
@@ -33,27 +33,47 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: python -m pip install -r requirements.txt pyinstaller==6.22.3 playwright==1.66.1
+      - name: Install OCR runtime and embedded models
+        if: runner.os != 'macOS'
+        run: |
+          python -m pip install -r desktop/ocr-requirements.txt
+          python -m pip install --no-deps rapidocr-onnxruntime==1.4.4
       - name: Run offline tests
         run: python -m pytest -q
       - name: Download and verify the offline model
         run: python scripts/download_model.py
+      - name: Build and test the Apple Silicon DMG
+        if: runner.os == 'macOS'
+        run: |
+          python -m venv --system-site-packages .venv
+          ./macos/build.sh
+          ./macos/package.sh
+          ./macos/verify.sh
+          mkdir -p dist/desktop
+          mv dist/*.dmg dist/desktop/
       - name: Assemble the desktop package
+        if: runner.os != 'macOS'
         run: python desktop/build.py
       - name: Test the extracted Windows ZIP
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Expand-Archive -Path (Get-Item dist/desktop/*.zip).FullName -DestinationPath "$env:RUNNER_TEMP/Test"
+          python desktop/check_ocr.py "$env:RUNNER_TEMP/Test/Shiye/resources/ocr/content-ocr.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python desktop/check.py "$env:RUNNER_TEMP/Test/Shiye/Shiye.exe"
       - name: Install and test the Debian package
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ./dist/desktop/*.deb xvfb xauth
+          python desktop/check_ocr.py /opt/shiye/resources/ocr/content-ocr
           xvfb-run -a python desktop/check.py /opt/shiye/shiye
       - name: Record tested package hashes
         shell: bash
-        run: cd dist/desktop && sha256sum *
+        run: |
+          cd dist/desktop
+          if [[ "$RUNNER_OS" == macOS ]]; then shasum -a 256 *; else sha256sum *; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Shiye-${{ runner.os }}
@@ -85,7 +105,8 @@ jobs:
           cd packages
           win="Shiye-$version-Windows-x64.zip"
           linux="Shiye-$version-Linux-amd64.deb"
-          sha256sum "$win" "$linux" | tee SHA256SUMS.txt
+          mac="Shiye-$version-macOS-arm64.dmg"
+          sha256sum "$win" "$linux" "$mac" | tee SHA256SUMS.txt
           gh release create "v$version" --draft --target "$GITHUB_SHA" \
-            --title "拾页 v$version · Windows 与 Linux 桌面版" \
-            --notes-file ../desktop/RELEASE.md "$win" "$linux" SHA256SUMS.txt
+            --title "拾页 v$version · macOS、Windows 与 Linux 桌面版" \
+            --notes-file ../desktop/RELEASE.md "$win" "$linux" "$mac" SHA256SUMS.txt

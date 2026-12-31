@@ -1,5 +1,7 @@
 """Exercise the exact app bundle, not the development server."""
 
+import json
+import plistlib
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -22,7 +24,12 @@ with TemporaryDirectory() as tmp:
         client = httpx.Client(base_url=url, trust_env=False, timeout=15)
         assert client.get("/api/items").status_code == 403
         assert client.get("/", headers={"x-shiye-session": session}).is_success
-        print(client.get("/api/status").json(), flush=True)
+        status = client.get("/api/status").json()
+        version = json.loads((project / "desktop/package.json").read_text())["version"]
+        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+        assert status["version"] == version == info["CFBundleShortVersionString"]
+        assert status["ocr_engine"] == "Apple Vision"
+        print(status, flush=True)
         for js in ("app", "common", "detail", "desktop"):
             r = client.get("/static/" + js + ".js")
             print(js, r.status_code, r.headers.get("content-type"))

@@ -29,7 +29,7 @@ function startEngine() {
     const bin = process.platform === 'win32' ? 'ShiyeEngine.exe' : 'ShiyeEngine'
     engine = spawn(path.join(resources, 'engine', bin), [], {
       cwd: data, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
-      env: {...process.env, PARSER_DATA: data, PARSER_OCR: '0', PYTHONUTF8: '1'}
+      env: {...process.env, PARSER_DATA: data, PYTHONUTF8: '1'}
     })
     const timer = setTimeout(() => reject(new Error('Engine timed out')), 60000)
     engine.once('error', reject)

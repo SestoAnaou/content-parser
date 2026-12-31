@@ -1,9 +1,10 @@
-"""Optional Apple Vision OCR. Never pass arbitrary strings to a shell."""
+"""Offline OCR via Apple Vision or an isolated RapidOCR helper. Never pass arbitrary strings to a shell."""
 
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 from typing import Callable
 
@@ -14,9 +15,15 @@ BINARY = Path(
 )
 
 
+def provider() -> str:
+    if os.getenv("PARSER_OCR") == "0" or not BINARY.is_file():
+        return ""
+    return "Apple Vision" if sys.platform == "darwin" else "RapidOCR"
+
+
 def extract(item: dict, folder: Path, stage: Callable, check: Callable):
     pictures = item["assets"].get("images") or []
-    if not pictures or not BINARY.is_file() or os.getenv("PARSER_OCR") == "0":
+    if not pictures or not provider():
         return
     stage("transcribe")
     try:
@@ -24,6 +31,8 @@ def extract(item: dict, folder: Path, stage: Callable, check: Callable):
             [str(BINARY), *[str(folder / p) for p in pictures]],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"),
         ) as proc:
             end = time.monotonic() + 90
             try:
@@ -39,7 +48,15 @@ def extract(item: dict, folder: Path, stage: Callable, check: Callable):
                 if proc.poll() is None:
                     proc.kill()
         rows = [json.loads(line) for line in output.decode().splitlines()]
-        if proc.returncode or len(rows) != len(pictures):
+        if (
+            proc.returncode
+            or len(rows) != len(pictures)
+            or any(
+                not isinstance(row, list)
+                or not all(isinstance(line, str) for line in row)
+                for row in rows
+            )
+        ):
             raise ValueError()
         item["image_text"] = ["\n".join(row)[:10000] for row in rows]
         if not any(item["image_text"]):
