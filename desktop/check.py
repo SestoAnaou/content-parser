@@ -103,7 +103,10 @@ def exercise(playwright, binary, profile, video, first):
                 assert page.locator("html").get_attribute("lang").startswith(language)
             page.click("[data-mode=dark]")
             page.click("#defaultKeep")
-            page.click("#homeTab")
+            page.keyboard.press("Control+3")
+            page.wait_for_selector("#taskList")
+            page.keyboard.press("Control+n")
+            page.wait_for_selector("#text:focus")
             page.click("#toggleOrigins")
             page.fill("#text", "https://www.youtube.com/watch?v=abcdefghijk")
             page.locator("#identified", has_text="YouTube").wait_for()
@@ -159,6 +162,11 @@ def exercise(playwright, binary, profile, video, first):
             return False
 
         wait_for(engine_closed, "engine shutdown", timeout=15)
+        settings = json.loads((profile / "Library/preferences.json").read_text())
+        assert (
+            settings["bounds"]["width"] >= 880 and settings["bounds"]["height"] >= 620
+        )
+        assert settings["language"] == "zh"
     finally:
         if child.poll() is None:
             child.terminate()

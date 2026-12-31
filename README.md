@@ -2,28 +2,31 @@
 
 把公开分享文案、网页或本地音视频整理成可搜索的笔记。服务只监听本机，默认用本地规则提取笔记，无需账号或 API Key。
 
-## Windows 和 Linux 桌面版
+## 拾页 v0.5.0 桌面版
 
-[下载拾页 v0.4.0](https://github.com/SestoAnaou/content-parser/releases/tag/v0.4.0)　|　[安装说明与限制](desktop/RELEASE.md)　|　[本机构建](desktop/BUILD.md)
+[下载三端安装包与 SHA-256 校验文件](https://github.com/SestoAnaou/content-parser/releases/tag/v0.5.0)　|　[更新与安装说明](desktop/RELEASE.md)　|　[本机构建](desktop/BUILD.md)
 
-| 系统 | 安装方式 |
+| 系统 | 下载 | 安装 |
+| --- | --- | --- |
+| macOS 13+ · Apple Silicon | [DMG](https://github.com/SestoAnaou/content-parser/releases/download/v0.5.0/Shiye-0.5.0-macOS-arm64.dmg) | 将「拾页」拖进「应用程序」。 |
+| Windows 10 / 11 x64 | [ZIP](https://github.com/SestoAnaou/content-parser/releases/download/v0.5.0/Shiye-0.5.0-Windows-x64.zip) | 完整解压后运行 Shiye 文件夹中的 Shiye.exe。 |
+| Ubuntu 24.04 x64 | [DEB](https://github.com/SestoAnaou/content-parser/releases/download/v0.5.0/Shiye-0.5.0-Linux-amd64.deb) | 在下载目录执行 `sudo apt install ./Shiye-0.5.0-Linux-amd64.deb`，然后从应用菜单启动。 |
+
+三端内置 Python 运行环境、FFmpeg 和 SenseVoiceSmall。解析图文链接时，Mac 使用 Apple Vision，Windows 和 Linux 使用内置 RapidOCR 在本机识别图片中的中英文。识别结果按图号展示，可搜索并随笔记导出。旧版已收录的链接可勾选「强制重新解析」更新。
+
+Windows 版未做发布者签名，Mac 版未使用 Apple Developer ID 签名或公证。请从本项目下载并核对校验值。Linux 需要图形桌面和 glibc 2.39 或更高版本。
+
+使用 Ctrl+N 新建解析、Ctrl+K 搜索、Ctrl+3 打开任务、Ctrl+, 打开设置。Mac 使用 ⌘ 代替 Ctrl。任务中心仅显示本次会话。关闭最后一个窗口会退出应用。应用按次分配回环端口，只接受当前应用会话的请求。外部网页在系统浏览器中打开。
+
+### 知识库位置
+
+| 系统 | 默认目录 |
 | --- | --- |
-| Windows 10 / 11 x64 | 下载 Windows ZIP，完整解压后运行 Shiye 文件夹中的 Shiye.exe。 |
-| Ubuntu 24.04 x64 | 下载 amd64 DEB，在下载目录执行 `sudo apt install ./Shiye-0.4.0-Linux-amd64.deb`，然后从应用菜单启动。 |
+| macOS | `~/Library/Application Support/拾页` |
+| Windows | `%APPDATA%\Shiye\Library` |
+| Linux | `~/.config/Shiye/Library` |
 
-两版均内置离线语音模型、FFmpeg 和 Python 运行环境，支持视频抽帧、时间戳定位、四语界面及笔记搜索与导出。暂未提供图片文字识别。可用 Ctrl+N 新建解析、Ctrl+K 搜索、Ctrl+Enter 提交、Ctrl+, 打开设置。Windows 便携版未做发布者签名。安装前可在 Release 页核对 SHA-256。
-
-知识库独立于安装目录，默认位于 Windows 的 `%APPDATA%\Shiye\Library` 或 Linux 的 `~/.config/Shiye/Library`，以「设置 → 知识库位置」为准。更新前请先退出，解压或安装新程序即可保留本机笔记。
-
-## 安装 Mac 桌面版
-
-[下载拾页 v0.3.1 · Apple Silicon](https://github.com/SestoAnaou/content-parser/releases/tag/v0.3.1)　|　[安装说明与限制](macos/RELEASE.md)
-
-下载 DMG 后把「拾页」拖进 Applications。已内置 Python 运行环境、FFmpeg、SenseVoiceSmall 和 Apple Vision 识图程序。无需运行终端。此版本未使用 Apple Developer ID 签名，也未公证，首次打开可能受到系统限制。构建目标 macOS 13+，实测环境为 macOS 27.3 arm64。
-
-使用 ⌘N 新建解析，⌘K 搜索笔记，⌘3 打开任务中心，⌘, 打开设置。任务中心仅显示本次会话。关闭最后一个窗口会退出应用。应用按次分配回环端口，仅接受当前应用会话的请求。外部网页在系统浏览器中打开。桌面版默认只在本机总结。
-
-桌面版的数据库和媒体存放在 `~/Library/Application Support/拾页`。从设置中可在访达打开该目录。桌面版与源码版独立存储，不会自动读写旧知识库。需要迁移时，请退出两个版本、分别备份两个目录。仅在桌面版尚无笔记时，将源码版 data 中的 library.sqlite3 和 media 一起复制到桌面版数据目录。不要覆盖已有笔记。
+实际位置以「设置 → 知识库位置」为准。升级前先退出并备份整个目录。桌面版与源码版独立存储。仅在桌面版尚无笔记时，将源码版 data 中的 library.sqlite3 和 media 一起复制到桌面版数据目录。不要覆盖已有笔记。
 
 ## 笔记回看
 
@@ -72,7 +75,7 @@ macOS 用户可双击 **启动.command**。如果服务已在运行，它会直�
 
 模型位于 `models/sensevoice/`，本机约 241 MiB。优先用平台字幕，缺少字幕时抽取单声道 16 kHz 音频，依照静音位置分段识别。未安装模型时会提示，并保留可用画面和元数据。可选英文回退依赖用 `uv pip install faster-whisper` 安装，再执行 `.venv/bin/python scripts/download_model.py --whisper`。仅在 SenseVoice 不存在或未识别出文本时使用。替换已加载的模型后重启服务。
 
-macOS 有 Command Line Tools 时启动脚本编译 scripts/ocr.swift，使用 Apple Vision 识别图中文字。首次编译和首次识别可能较慢。其他系统仍可使用图片和平台文案。运行 `PARSER_OCR=0 ./start.sh` 可禁用识图。
+macOS 有 Command Line Tools 时启动脚本编译 scripts/ocr.swift，使用 Apple Vision 识别图中文字。首次编译和首次识别可能较慢。Windows 和 Linux 发行包会自动配置独立的识图程序。源码版可通过 `PARSER_OCR_BIN` 指定已构建的识图程序路径。运行 `PARSER_OCR=0 ./start.sh` 可禁用识图。
 
 ## 数据和安全
 

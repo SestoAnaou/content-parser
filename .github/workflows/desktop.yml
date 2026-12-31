@@ -39,7 +39,9 @@ jobs:
           python -m pip install -r desktop/ocr-requirements.txt
           python -m pip install --no-deps rapidocr-onnxruntime==1.4.4
       - name: Run offline tests
-        run: python -m pytest -q
+        run: |
+          node --test desktop/menu.test.cjs
+          python -m pytest -q
       - name: Download and verify the offline model
         run: python scripts/download_model.py
       - name: Build and test the Apple Silicon DMG
