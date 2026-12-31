@@ -71,7 +71,13 @@ def runtime(work, app):
             [(80, y), (200, y + 60), (320, y)], fill="#bdd8ff", width=25, joint="curve"
         )
     pen.polygon([(67, 140), (200, 73), (333, 140), (200, 207)], fill="white")
-    icon.resize((256, 256), Image.Resampling.LANCZOS).save(ui / "shiye.png")
+    icon = icon.resize((256, 256), Image.Resampling.LANCZOS)
+    icon.save(ui / "shiye.png")
+    if WIN:
+        from PyInstaller.utils.win32.icon import CopyIcons
+
+        icon.save(work / "shiye.ico")
+        CopyIcons(str(app / "Shiye.exe"), str(work / "shiye.ico"))
 
 
 def engine(work, app):

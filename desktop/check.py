@@ -1,5 +1,6 @@
 """Exercise the shipped binary in an isolated user profile on a clean runner."""
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -35,13 +36,29 @@ def exercise(playwright, binary, profile, video, first):
         def port():
             if child.poll() is not None:
                 raise RuntimeError(f"Early exit: {child.returncode}")
-            if port_file.is_file():
-                return port_file.read_text().splitlines()[0]
+            if port_file.is_file() and (lines := port_file.read_text().splitlines()):
+                return lines[0]
 
         address = "http://127.0.0.1:" + wait_for(port, "debugging port")
+
+        def renderer_ready():
+            if child.poll() is not None:
+                raise RuntimeError(f"Early exit: {child.returncode}")
+            with urllib.request.urlopen(address + "/json/list", timeout=5) as response:
+                targets = json.load(response)
+            return any(
+                t["type"] == "page" and t["url"].startswith("http://127.0.0.1:")
+                for t in targets
+            )
+
+        wait_for(renderer_ready, "application navigation")
         browser = playwright.chromium.connect_over_cdp(address)
 
+        inspector = browser.new_browser_cdp_session()
+
         def window():
+            # Drive Playwright's sync event loop while the local engine starts.
+            inspector.send("Target.getTargets")
             for context in browser.contexts:
                 for page in context.pages:
                     if page.url.startswith("http://127.0.0.1:"):
@@ -51,6 +68,17 @@ def exercise(playwright, binary, profile, video, first):
         page.set_default_timeout(30000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on(
+            "console",
+            lambda msg: print("renderer:", msg.text) if msg.type == "error" else None,
+        )
+        page.on("requestfailed", lambda r: print("request failed", r.url, r.failure))
+        print(
+            "Window loaded",
+            page.title(),
+            "desktop bridge:",
+            page.evaluate("!!window.shiyeDesktop"),
+        )
         page.wait_for_selector("#text")
         assert page.evaluate(
             "typeof require === 'undefined' && typeof process === 'undefined'"
@@ -90,6 +118,7 @@ def exercise(playwright, binary, profile, video, first):
         except Exception:
             print(page.locator("body").inner_text()[:900], flush=True)
             raise
+        print("Parsed local media", flush=True)
         page.wait_for_selector("#hero")
         page.wait_for_function("document.querySelector('#hero').naturalWidth > 0")
         page.locator("[data-time]").first.click()
@@ -106,9 +135,7 @@ def exercise(playwright, binary, profile, video, first):
         assert exported
         page.keyboard.press("Control+k")
         page.wait_for_selector("input[name=q]:focus")
-        assert page.locator(
-            "#results article"
-        ).first.is_visible() or page.wait_for_selector("#results article")
+        page.wait_for_selector("#results article")
         assert not errors, errors
         print(
             "Passed:",
@@ -116,7 +143,7 @@ def exercise(playwright, binary, profile, video, first):
             "new profile" if first else "restart and cache",
             flush=True,
         )
-        browser.new_browser_cdp_session().send("Browser.close")
+        page.close()
         child.wait(timeout=20)
     finally:
         if child.poll() is None:
