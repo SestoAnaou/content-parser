@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾页 · 内容解析工具</title>
+<link rel="icon" href="/static/mark.svg">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="#home"><img src="/static/mark.svg" alt="" width="35" height="35">拾页</a>
+<nav><a href="#home" id="homeTab"><i data-icon="scan"></i>解析台</a><a href="#library" id="libraryTab"><i data-icon="books"></i>知识库</a></nav>
+<div class="spacer"></div>
+<button class="status bare" id="status"><span class="dot"></span><span id="mode">连接中</span></button>
+<button class="icon" id="theme" title="切换显示模式" aria-label="切换显示模式"></button>
+<button class="icon" id="help" title="使用帮助" aria-label="使用帮助"><i data-icon="help"></i></button>
+</div></header>
+<main>
+<section id="home" hidden>
+<div class="row heading"><h1>新建解析</h1>
+<div class="switch" id="sources">
+<button type="button" data-source="text" aria-pressed="true"><i data-icon="link"></i>分享链接</button>
+<button type="button" data-source="file" aria-pressed="false"><i data-icon="upload"></i>本地文件</button>
+</div></div>
+<form id="composer" class="panel">
+<div id="linkBox">
+<textarea id="text" aria-label="链接或分享文案" maxlength="12000" placeholder="粘贴公开链接或整段分享文案，自动提取正文、字幕和图片…"></textarea>
+<div class="row inputFoot"><span id="identified" aria-live="polite"></span><button type="button" class="small" id="paste"><i data-icon="clipboard"></i>粘贴</button></div>
+</div>
+<div id="fileBox" hidden>
+<input id="file" type="file" accept="audio/*,video/*,.mkv,.flac,.m4a" hidden>
+<button id="drop" type="button"><i data-icon="upload"></i><strong id="fileName">点击选择或拖放音视频文件</strong><span id="fileSize">单个文件上限 200 MB</span></button>
+</div>
+<div class="row actions">
+<label><input type="checkbox" id="keep">保留原文件</label>
+<label><input type="checkbox" id="force">强制重新解析</label>
+<div class="spacer"></div><button class="primary" id="submit"><i data-icon="arrow"></i>开始解析</button>
+</div>
+</form>
+<p id="inputError" role="alert" hidden></p>
+<div id="platforms"></div>
+<div id="progress" aria-live="polite" hidden></div>
+<div class="row recent"><h2><i data-icon="clock"></i>最近解析</h2><a href="#library">查看全部<i data-icon="right"></i></a></div>
+<div id="latest"></div>
+</section>
+<section id="library" hidden>
+<div class="row heading"><h1>知识库</h1><a class="primary" href="#home"><i data-icon="plus"></i>新建解析</a></div>
+<form id="filters">
+<div class="row">
+<label class="search"><i data-icon="search"></i><input name="q" type="search" aria-label="搜索知识库" placeholder="搜索标题、正文、转写或笔记"></label>
+<button type="button" id="filterToggle" aria-expanded="false"><i data-icon="filter"></i>筛选</button>
+</div>
+<div id="moreFilters" hidden>
+<select name="platform" aria-label="平台"></select>
+<input name="author" aria-label="作者" placeholder="作者">
+<input name="tag" aria-label="标签" placeholder="标签">
+<label>从<input type="date" name="date_from"></label>
+<label>至<input type="date" name="date_to"></label>
+<button type="reset" class="bare">重置</button>
+</div>
+<div class="row tools">
+<label><input type="checkbox" name="favorite" value="true">仅收藏</label>
+<label><input type="checkbox" id="selectAll">全选</label>
+<span id="count"></span>
+<div class="spacer"></div>
+<div id="batch"></div>
+<div class="switch" id="layouts">
+<button class="icon" type="button" data-layout="grid" title="卡片视图" aria-label="卡片视图"><i data-icon="grid"></i></button>
+<button class="icon" type="button" data-layout="list" title="列表视图" aria-label="列表视图"><i data-icon="list"></i></button>
+</div></div>
+</form>
+<div id="results"></div>
+</section>
+<section id="detail" hidden></section>
+</main>
+<dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button id="close" class="icon" aria-label="关闭"><i data-icon="close"></i></button></div><div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

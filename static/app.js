@@ -1,0 +1,208 @@
+import {$,api,esc,key,platforms,label,media,icon,star,patch,toast,modal,loading,failure,exportsFor} from './common.js'
+import {detail} from './detail.js'
+
+document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
+function theme(dark){
+  document.documentElement.dataset.theme=dark?'dark':'light'
+  $('theme').innerHTML=icon(dark?'sun':'moon')
+}
+theme(localStorage.theme?localStorage.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches)
+$('theme').onclick=()=>{theme(document.documentElement.dataset.theme!=='dark');localStorage.theme=document.documentElement.dataset.theme}
+$('close').onclick=()=>$('modal').close()
+async function status(){
+  const data=await api('status').catch(()=>null)
+  $('mode').textContent=data?(data.llm?'云端总结':'本地模式'):'服务离线'
+  $('status').classList.toggle('offline',!data)
+  return data
+}
+status()
+$('help').onclick=$('status').onclick=async()=>{
+  const s=await status()
+  modal('使用帮助','<h3>解析公开内容</h3><p>粘贴链接或分享文案，按 ⌘ / Ctrl + Enter 开始。也可拖入本地视频或音频。遇到平台访问限制时，请改用有权使用的本地文件。</p><h3>缓存与存储</h3><p>笔记、转写和画面保存在本机。再次解析同一内容会优先读取缓存。如需更新或保留原文件，请勾选强制重新解析。</p><h3>当前服务</h3><p>'+(s?((s.asr?'本地转写已就绪。':'未检测到本地转写模型，缺少原生字幕时，请按 README 安装模型后重新解析。')+(s.llm?'已启用外部模型，内容将发送到配置的服务。':'使用本地规则生成笔记。')):'请先启动本地服务。')+'</p>')
+}
+const marks={douyin:'♪',bilibili:'哔',youtube:'▶',x:'𝕏',xhs:'红',web:'◎'}
+$('platforms').innerHTML='<span>支持</span>'+Object.entries(marks).map(([p,m])=>'<span><b class="'+p+'">'+m+'</b>'+label(p)+'</span>').join('')
+$('filters').elements.platform.innerHTML='<option value="">全部平台</option>'+Object.entries(platforms).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
+let source='text',file,identifyTimer,identifySeq=0
+function switchTo(type){
+  source=type
+  for(const b of $('sources').children)b.setAttribute('aria-pressed',b.dataset.source===source)
+  $('linkBox').hidden=source!=='text'
+  $('fileBox').hidden=source!=='file'
+  $('platforms').hidden=source!=='text'
+  $('inputError').hidden=true
+}
+$('sources').onclick=e=>{const b=e.target.closest('button');if(b)switchTo(b.dataset.source)}
+function inputError(message){
+  $('inputError').textContent=message
+  $('inputError').hidden=false
+}
+function choose(f){
+  if(!f)return
+  switchTo('file')
+  file=f.size>200*1024**2?null:f
+  if(!file)inputError('文件超过 200 MB，请压缩后重新选择。')
+  $('fileName').textContent=file?.name||'点击选择或拖放音视频文件'
+  $('fileSize').textContent=file?(file.size/1024**2).toFixed(2)+' MB · 点击更换':'单个文件上限 200 MB'
+}
+$('file').onchange=e=>choose(e.target.files[0])
+$('drop').onclick=()=>$('file').click()
+$('composer').ondragover=e=>e.preventDefault()
+$('composer').ondrop=e=>{e.preventDefault();choose(e.dataTransfer.files[0])}
+function identify(){
+  const text=$('text').value.trim(),seq=++identifySeq
+  clearTimeout(identifyTimer)
+  $('inputError').hidden=true
+  $('identified').textContent=text?'正在识别…':''
+  if(text)identifyTimer=setTimeout(async()=>{
+    const data=await api('identify?text='+key(text)).catch(()=>null)
+    if(seq===identifySeq)$('identified').textContent=data?.platform?'已识别 · '+label(data.platform):'请检查文案中是否包含完整链接'
+  },300)
+}
+$('text').oninput=identify
+$('text').onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('submit').disabled)$('composer').requestSubmit()}
+$('paste').onclick=async()=>{try{$('text').value=await navigator.clipboard.readText();identify()}catch{toast('请在输入框内使用 ⌘ / Ctrl + V 粘贴')}$('text').focus()}
+
+const steps={identify:'识别',fetch:'抓取',download:'下载',transcribe:'转写 / 识图',frames:'抽帧',summarize:'总结',save:'入库'}
+const seconds=t=>Number(t||0).toFixed(1)+' s'
+let poll,job,lastFile
+function watch(j,open=true){
+  clearTimeout(poll)
+  job=j
+  const ongoing=['running','queued'].includes(j.status),done=j.status==='done'
+  const name={running:'正在'+(steps[j.stage]||'处理'),queued:'等待中',done:j.cached?'已命中缓存':'解析完成',failed:(steps[j.stage]||'解析')+'失败',cancelled:'任务已取消'}[j.status]
+  $('submit').disabled=ongoing
+  $('progress').hidden=false
+  $('progress').innerHTML='<div class="row"><strong>'+esc(name)+' · '+seconds(j.elapsed)+'</strong>'+(done?'<a href="#item/'+key(j.item_id)+'">查看笔记 →</a>':'<button class="small" id="jobAction">'+(ongoing?'取消任务':'重试')+'</button>')+'</div>'+
+    (j.cached?'':'<div class="stages">'+Object.entries(steps).map(([k,v])=>'<div class="'+(j.stage===k?'active':j.timings?.[k]!=null?'complete':'')+'">'+v+'<small>'+(j.timings?.[k]!=null?seconds(j.timings[k]):ongoing&&k===j.stage?'…':'—')+'</small></div>').join('')+'</div>')+
+    (j.error?'<p role="alert">'+esc(j.error)+'</p>':'')
+  if(done){
+    if(open&&page()==='home'){toast(j.cached?'已从缓存打开':'解析完成 · '+seconds(j.elapsed));location.hash='item/'+key(j.item_id)}
+    else if(page()==='home')loadItems(true)
+  }else{
+    $('jobAction').onclick=()=>{
+      if(!ongoing&&lastFile){
+        choose(lastFile)
+        $('composer').requestSubmit()
+      }else updateJob(ongoing?'cancel':'retry')
+    }
+    if(ongoing)poll=setTimeout(()=>updateJob(''),600)
+  }
+}
+async function updateJob(action){
+  clearTimeout(poll)
+  const current=job
+  try{
+    const j=await api('jobs/'+key(current.id)+(action?'/'+action:''),action?{method:'POST'}:{})
+    if(current===job||action==='cancel'&&current.id===job?.id&&['queued','running'].includes(job.status))watch(j)
+  }catch(err){
+    $('submit').disabled=false
+    inputError(err.message+' 请重新提交。')
+    $('progress').hidden=true
+  }
+}
+$('composer').onsubmit=async e=>{
+  e.preventDefault()
+  if($('submit').disabled)return
+  const value=source==='file'?file:$('text').value.trim()
+  if(!value)return inputError(source==='file'?'请先选择本地音视频文件。':'请先粘贴链接或分享文案。')
+  const body=new FormData()
+  lastFile=source==='file'?value:null
+  body.append(source,value)
+  for(const k of ['keep','force'])body.append(k,$(k).checked)
+  $('inputError').hidden=true
+  $('submit').disabled=true
+  $('progress').hidden=false
+  $('progress').textContent=source==='file'?'正在上传本地文件…':'正在创建任务…'
+  try{watch(await api('jobs',{method:'POST',body}))}
+  catch(err){$('progress').hidden=true;$('submit').disabled=false;inputError(err.message)}
+}
+
+let items=[],seq=0,filterTimer,layout=localStorage.layout||'grid'
+const selected=new Set()
+const page=()=>location.hash.startsWith('#item/')?'detail':location.hash==='#library'?'library':'home'
+function cards(home){
+  const root=$(home?'latest':'results')
+  const rows=home?items.slice(0,6):items
+  root.className=rows.length?home?'list':layout:''
+  if(!home){
+    $('count').textContent=rows.length+' 条'
+    for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout===layout)
+    batch()
+  }
+  if(!rows.length){
+    const filtered=!home&&[...new FormData($('filters')).values()].some(Boolean)
+    root.innerHTML='<div class="empty"><div class="emptyMark">'+icon(filtered?'search':'doc')+'</div><strong>'+(filtered?'没有找到匹配的内容':'还没有解析记录')+'</strong>'+(filtered?'<button data-reset>清空筛选</button>':home?'粘贴链接或上传文件，完成后会自动保存到这里。':'<a href="#home">开始第一次解析 →</a>')+'</div>'
+    return
+  }
+  root.innerHTML=rows.map(i=>{
+    const src=media(i.assets?.cover||i.assets?.images?.[0]||i.assets?.frames?.[0]?.path)
+    return '<article>'+(!home?'<input type="checkbox" aria-label="选择条目" value="'+esc(i.id)+'" '+(selected.has(String(i.id))?'checked':'')+'>':'')+
+      '<a href="#item/'+key(i.id)+'"><div class="thumb">'+(src?'<img loading="lazy" alt="" src="'+src+'">':icon('doc'))+'</div><div class="info"><strong>'+esc(i.title||'未命名内容')+'</strong><small>'+[label(i.platform),i.author,String(i.created_at||'').replace('T',' ').slice(0,16)].filter(Boolean).map(esc).join(' · ')+'</small></div></a>'+star(i)+'</article>'
+  }).join('')
+}
+function batch(){
+  $('batch').innerHTML=selected.size>250?'<small>每批最多导出 250 条</small>':exportsFor([...selected])
+  $('selectAll').checked=!!items.length&&selected.size===items.length
+  $('selectAll').indeterminate=selected.size>0&&selected.size<items.length
+}
+$('results').onchange=e=>{
+  if(e.target.type!=='checkbox')return
+  selected[e.target.checked?'add':'delete'](e.target.value)
+  batch()
+}
+$('selectAll').onchange=e=>{
+  selected.clear()
+  if(e.target.checked)items.forEach(i=>selected.add(String(i.id)))
+  cards(false)
+}
+$('layouts').onclick=e=>{
+  const b=e.target.closest('button')
+  if(b){layout=localStorage.layout=b.dataset.layout;cards(false)}
+}
+$('filterToggle').onclick=()=>{$('moreFilters').hidden=!$('moreFilters').hidden;$('filterToggle').setAttribute('aria-expanded',!$('moreFilters').hidden)}
+$('filters').onsubmit=e=>{e.preventDefault();loadItems(false)}
+$('filters').oninput=e=>{if(e.target.name){clearTimeout(filterTimer);filterTimer=setTimeout(()=>loadItems(false),250)}}
+$('filters').onreset=()=>setTimeout(()=>loadItems(false),0)
+async function loadItems(home){
+  const n=++seq,root=$(home?'latest':'results')
+  root.className=''
+  root.innerHTML=loading
+  selected.clear()
+  items=[]
+  batch()
+  try{
+    const rows=await api('items'+(home?'':'?'+new URLSearchParams(new FormData($('filters')))))
+    if(seq===n){items=rows;cards(home)}
+  }catch(err){if(seq===n)root.innerHTML=failure(err)}
+}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-reset]'))$('filters').reset()
+  if(e.target.closest('[data-reload]'))route()
+  const b=e.target.closest('[data-star]')
+  if(!b)return
+  b.disabled=true
+  try{
+    const saved=await patch(b.dataset.star,{favorite:b.getAttribute('aria-pressed')!=='true'})
+    b.setAttribute('aria-pressed',!!saved.favorite)
+    const i=items.find(x=>x.id===saved.id)
+    if(i)i.favorite=saved.favorite
+    if(page()==='library'&&$('filters').elements.favorite.checked)loadItems(false)
+  }catch(err){toast(err.message)}
+  finally{b.disabled=false}
+})
+let prev='home'
+function route(){
+  ++seq
+  clearTimeout(filterTimer)
+  $('modal').close()
+  const p=page()
+  for(const id of ['home','library','detail'])$(id).hidden=p!==id
+  if(p!=='detail')prev=p
+  for(const id of ['home','library'])$(id+'Tab').classList.toggle('current',prev===id)
+  if(p==='detail')detail(location.hash.slice(6),prev,job)
+  else loadItems(p==='home')
+  window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',route)
+route()

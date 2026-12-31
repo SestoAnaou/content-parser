@@ -1,0 +1,18 @@
+.venv/
+.env*
+.DS_Store
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+.pytest_cache/
+.ruff_cache/
+data/
+models/
+downloads/
+*.log
+*.cookies
+cookies*.txt
+
+# Local project briefs
+*任务书*
