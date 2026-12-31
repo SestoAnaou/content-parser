@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from scripts.download_model import FILES
 
-version = "0.3.0"
+version = "0.3.1"
 app = root / "build" / "stage" / "拾页.app"
 contents = app / "Contents"
 exe = contents / "MacOS"
@@ -29,7 +29,7 @@ info = dict(
     CFBundleExecutable="Shiye",
     CFBundlePackageType="APPL",
     CFBundleShortVersionString=version,
-    CFBundleVersion="3",
+    CFBundleVersion="4",
     CFBundleLocalizations=["zh-Hans", "en", "ja", "ko"],
     CFBundleIconFile="Shiye.icns",
     CFBundleDevelopmentRegion="zh_CN",

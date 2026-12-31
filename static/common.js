@@ -1,6 +1,16 @@
 import {t,notice,locale} from './i18n.js'
 // Only static, local SVG paths. Content returned by adapters is always escaped.
 const paths = {
+  douyin:'M10 12a4.5 4.5 0 1 0 3 4.3V3h2a6 6 0 0 0 6 5v2a9 9 0 0 1-6-2',
+  bilibili:'M8 3l3 3m5-3-3 3M6 6h12q4 0 4 4v6q0 4-4 4H6q-4 0-4-4v-6q0-4 4-4zM8 11v3m8-3v3',
+  youtube:'M6 5h12q4 0 4 4v6q0 4-4 4H6q-4 0-4-4V9q0-4 4-4zM10 9l5 3-5 3z',
+  x:'M4 4h4l12 16h-4zM4 20l7-8m2-2 6-6',
+  xhs:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  web:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19',
+  local:'M2 7q0-2 2-2h6l2 2h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20',
+  waveform:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+  tray:'M3 13l4-9h10l4 9v6q0 1-1 1H4q-1 0-1-1zM3 13h5l2 3h4l2-3h5',
+  download:'M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3',
   queue:'M9 6h12M9 12h12M9 18h12M3 5l1 1 2-2M3 11l1 1 2-2M4 18h.5',
   gear:'M10 3h4l.7 2.1 2 .9 2.1-1 2.1 3.5-1.6 1.6v3.8l1.6 1.6-2.1 3.5-2.1-1-2 .9L14 21h-4l-.7-2.1-2-.9-2.1 1-2.1-3.5 1.6-1.6v-3.8L3.1 8.5 5.2 5l2.1 1 2-.9z M15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0',
   scan:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M3 12h18',

@@ -25,9 +25,12 @@ export async function showTasks(){
   const seq=++revision
   try{
     const rows=await api('jobs')
-    if(seq!==revision||location.hash!=='#tasks')return
+    if(seq!==revision)return
     const busy=rows.filter(j=>['running','queued'].includes(j.status))
     $('activeCount').textContent=busy.length||''
+    if(busy.length)timer=setTimeout(showTasks,1200)
+    refreshCounts()
+    if(location.hash!=='#tasks')return
     $('taskList').innerHTML=rows.length?rows.map(j=>{
       const working=busy.includes(j),done=j.status==='done'
       const status=jobLabel(j)
@@ -36,14 +39,15 @@ export async function showTasks(){
         '<button class="small" data-id="'+key(j.id)+'" data-action="'+(working?'cancel':'retry')+'">'+(working?t('取消'):t('重试'))+'</button>'
       return '<div class="job"><div class="row"><div class="jobName"><strong>'+esc(j.name||label(j.platform))+'</strong><small>'+esc(label(j.platform))+' · '+esc(status)+' · '+Number(j.elapsed).toFixed(2)+' s</small></div>'+button+'</div>'+
         (j.error?'<p class="warning">'+esc(notice(j.error))+'</p>':'')+'</div>'
-    }).join(''):'<div class="empty">'+icon('queue')+'<strong>'+t('暂无任务')+'</strong><a href="#home">'+t('新建解析')+' →</a></div>'
-    if(busy.length)timer=setTimeout(showTasks,1200)
-    refreshCounts()
-  }catch(e){$('taskList').innerHTML=failure(e)}
+    }).join(''):'<div class="empty">'+icon('queue')+'<strong>'+t('暂无任务')+'</strong><a href="#home">'+t('新建解析')+icon('right')+'</a></div>'
+  }catch(e){
+    if(seq!==revision)return
+    $('activeCount').textContent=''
+    if(location.hash==='#tasks')$('taskList').innerHTML=failure(e)
+  }
 }
 export async function showSettings(){
   const row=(name,hint,value)=>'<div><div>'+name+'<small>'+hint+'</small></div>'+value+'</div>'
-  $('appearance').textContent=document.documentElement.dataset.theme==='dark'?t('切换浅色'):t('切换深色')
   try{
     const s=await api('status')
     $('runtime').innerHTML=row(t('语音转写'),t('优先使用平台字幕，无字幕时使用本地模型。'),s.asr?'SenseVoiceSmall · '+t('就绪'):t('未安装'))+
@@ -54,14 +58,20 @@ export async function showSettings(){
   }catch(e){$('runtime').innerHTML=failure(e)}
 }
 export function buildOrigins(){
-  const marks={douyin:'♪',bilibili:'哔',youtube:'▶',x:'𝕏',xhs:'红',web:'◎',local:'▤'}
-  $('originList').innerHTML=Object.keys(platforms).map(p=>'<a href="#from-'+p+'"><b class="'+p+'">'+marks[p]+'</b>'+label(p)+'<span id="num-'+p+'"></span></a>').join('')
+  $('originList').innerHTML=Object.keys(platforms).map(p=>'<a href="#from-'+p+'">'+icon(p)+label(p)+'<span id="num-'+p+'"></span></a>').join('')
 }
 export function initDesktop(){
   buildOrigins()
   $('settings').onclick=e=>{if(e.target.dataset.cmd)bridge(e.target.dataset.cmd)}
-  $('appearance').onclick=()=>$('theme').click()
-  $('theme').addEventListener('click',()=>{if(location.hash==='#settings')showSettings()})
+  function collapseOrigins(collapsed){
+    $('originList').hidden=collapsed
+    $('toggleOrigins').setAttribute('aria-expanded',!collapsed)
+  }
+  collapseOrigins(localStorage.originsCollapsed==='true')
+  $('toggleOrigins').onclick=()=>{
+    collapseOrigins(!$('originList').hidden)
+    savePref('originsCollapsed',$('originList').hidden)
+  }
   $('guide').onclick=()=>$('help').click()
   $('defaultKeep').checked=$('keep').checked=localStorage.keep==='true'
   $('defaultKeep').onchange=e=>{savePref('keep',e.target.checked);$('keep').checked=e.target.checked}

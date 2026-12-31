@@ -46,7 +46,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         let controller = configuration.userContentController
         controller.add(self, name: "desktop")
         var prefs = ["language":preference]
-        for key in ["layout","theme","keep"] { prefs[key] = UserDefaults.standard.string(forKey:key) }
+        for key in ["layout","theme","keep","originsCollapsed"] { prefs[key] = UserDefaults.standard.string(forKey:key) }
         let json = String(data: try! JSONEncoder().encode(prefs), encoding:.utf8)!
         let script = "window.shiyeSystemLanguage='\(systemLanguage)';window.addEventListener('error',e=>window.failureMsg=String(e.message||e.target.src||e.target.href)+' '+e.lineno,true);for(const [k,v] of Object.entries(\(json))) if(localStorage.getItem(k)===null)localStorage.setItem(k,v)"
         controller.addUserScript(WKUserScript(source:script,injectionTime:.atDocumentStart,forMainFrameOnly:true))
@@ -160,7 +160,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             if !smoke {UserDefaults.standard.set(pair[1], forKey:"language")}
             selectLanguage(pair[1])
         }
-        if !smoke, pair.count==2, ["theme","keep","layout"].contains(pair[0]), ["light","dark","grid","list","true","false"].contains(pair[1]) {
+        if !smoke, pair.count==2, ["theme","keep","layout","originsCollapsed"].contains(pair[0]), ["light","dark","grid","list","true","false"].contains(pair[1]) {
             UserDefaults.standard.set(pair[1],forKey:pair[0])
         }
     }

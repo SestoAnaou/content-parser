@@ -50,6 +50,13 @@ def run():
                 page.goto(base)
                 page.wait_for_selector("#text")
                 assert page.locator("html").get_attribute("lang") == "ja"
+                page.click("#toggleOrigins")
+                assert page.is_hidden("#originList")
+                page.reload()
+                page.wait_for_selector("#text")
+                assert page.is_hidden("#originList")
+                page.click("#toggleOrigins")
+                assert page.is_visible("#originList")
                 page.fill("#text", "知识库")
                 for code, heading in [
                     ("en", "New import"),
@@ -61,6 +68,11 @@ def run():
                     page.click("#settingsTab")
                     page.select_option("#language", code)
                     page.wait_for_selector("#runtime > div")
+                    for mode in ["dark", "light"]:
+                        button = page.locator(f"[data-mode={mode}]")
+                        button.click()
+                        assert button.get_attribute("aria-pressed") == "true"
+                        assert page.locator("html").get_attribute("data-theme") == mode
                     page.click("#homeTab")
                     assert page.locator("#home h1").inner_text() == heading
                     assert page.input_value("#text") == "知识库"
@@ -71,7 +83,7 @@ def run():
                         "#homeTab",
                     ]:
                         page.click(selector)
-                        for width in (900, 390):
+                        for width in (1160, 880, 390):
                             page.set_viewport_size({"width": width, "height": 750})
                             assert page.evaluate(
                                 "document.documentElement.scrollWidth<=innerWidth"

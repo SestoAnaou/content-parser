@@ -21,6 +21,10 @@ with sync_playwright() as playwright:
     page.screenshot(path="data/detail.png")
     page.locator("button[data-time]").last.click()
     assert page.locator("#strip .chosen").inner_text() != "封面"
+    jump = page.locator("#notes [data-seek]").first
+    jump.click()
+    assert page.locator("#strip .chosen").inner_text() != "封面"
+    assert page.locator("#source [data-time][aria-current]").count() == 1
     page.click("#edit")
     page.wait_for_selector("#editor")
     page.click("#close")

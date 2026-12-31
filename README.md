@@ -4,7 +4,7 @@
 
 ## 安装 Mac 桌面版
 
-[下载拾页 v0.3.0 · Apple Silicon](https://github.com/SestoAnaou/content-parser/releases/tag/v0.3.0)　|　[安装说明与限制](macos/RELEASE.md)
+[下载拾页 v0.3.1 · Apple Silicon](https://github.com/SestoAnaou/content-parser/releases/tag/v0.3.1)　|　[安装说明与限制](macos/RELEASE.md)
 
 下载 DMG 后把「拾页」拖进 Applications。已内置 Python 运行环境、FFmpeg、SenseVoiceSmall 和 Apple Vision 识图程序。无需运行终端。此版本未使用 Apple Developer ID 签名，也未公证，首次打开可能受到系统限制。构建目标 macOS 13+，实测环境为 macOS 27.3 arm64。
 
@@ -12,7 +12,11 @@
 
 桌面版的数据库和媒体存放在 `~/Library/Application Support/拾页`。从设置中可在访达打开该目录。桌面版与源码版独立存储，不会自动读写旧知识库。需要迁移时，请退出两个版本、分别备份两个目录。仅在桌面版尚无笔记时，将源码版 data 中的 library.sqlite3 和 media 一起复制到桌面版数据目录。不要覆盖已有笔记。
 
-## 界面语言（0.3.0）
+## 笔记回看
+
+在笔记里点击可用的时间戳，可以定位到保留的原片或最接近的关键帧。笔记和导出文件中的时间标记保持原样。侧栏的「内容来源」可以折叠，应用会记住上次的选择。
+
+## 界面语言
 
 在「设置 → 使用偏好 → 语言」中选择跟随系统、简体中文、English、日本語或 한국어。默认读取 macOS 或浏览器的首选语言。中文地区统一使用简体中文，其他未支持的语言回退为英语。切换后应用立即更新，并在本机记住选择。Mac 版可用 ⌘, 打开设置。
 

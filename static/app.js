@@ -1,32 +1,38 @@
 import {t,notice,jobLabel,stageName,setLanguage,formatDate} from './i18n.js'
-import {$,api,esc,key,platforms,label,media,icon,star,patch,toast,modal,loading,failure,exportsFor} from './common.js'
+import {$,api,esc,key,platforms,label,media,stamp,icon,star,patch,toast,modal,loading,failure,exportsFor} from './common.js'
 import {buildOrigins,initDesktop,refreshCounts,showTasks,showSettings,savePref,bridge} from './desktop.js'
 import {detail} from './detail.js'
 
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 function theme(dark){
   document.documentElement.dataset.theme=dark?'dark':'light'
+  for(const b of $('appearance').children)b.setAttribute('aria-pressed',b.dataset.mode===document.documentElement.dataset.theme)
   $('theme').innerHTML=icon(dark?'sun':'moon')
 }
 theme(localStorage.theme?localStorage.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches)
 $('theme').onclick=()=>{theme(document.documentElement.dataset.theme!=='dark');savePref('theme',document.documentElement.dataset.theme)}
+$('appearance').onclick=e=>{
+  const b=e.target.closest('button')
+  if(b && b.dataset.mode!==document.documentElement.dataset.theme)$('theme').click()
+}
 $('close').onclick=()=>$('modal').close()
 async function status(){
   const data=await api('status').catch(()=>null)
   $('mode').textContent=data?(data.llm?t('云端总结'):t('本地模式')):t('服务离线')
-  $('status').classList.toggle('offline',!data)
+  $('status').dataset.state=data?'online':'offline'
   return data
 }
 status()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)status()})
+setInterval(()=>{if(!document.hidden)status()},30000)
 $('help').onclick=$('status').onclick=async()=>{
   const s=await status()
   modal(t('使用帮助'),'<h3>'+t('解析公开内容')+'</h3><p>'+t('每行一个完整链接可批量提交，最多 20 条。粘贴链接或分享文案，按 ⌘ / Ctrl + Enter 开始。也可拖入本地视频或音频。遇到平台访问限制时，请改用有权使用的本地文件。')+'</p><h3>'+t('缓存与存储')+'</h3><p>'+t('笔记、转写和画面保存在本机。再次解析同一内容会优先读取缓存。如需更新或保留原文件，请勾选强制重新解析。')+'</p><h3>'+t('当前服务')+'</h3><p>'+(s?((s.asr?t('本地转写已就绪。'):t('未检测到本地转写模型，缺少原生字幕时，请按 README 安装模型后重新解析。'))+(s.llm?t('已启用外部模型，内容将发送到配置的服务。'):t('使用本地规则生成笔记。'))):t('请先启动本地服务。'))+'</p>')
 }
 function buildPlatformLabels(){
   const platform=$('filters').elements.platform.value
-const marks={douyin:'♪',bilibili:'哔',youtube:'▶',x:'𝕏',xhs:'红',web:'◎'}
-$('platforms').innerHTML='<span>'+t('支持')+'</span>'+Object.entries(marks).map(([p,m])=>'<span><b class="'+p+'">'+m+'</b>'+label(p)+'</span>').join('')
-$('filters').elements.platform.innerHTML='<option value="">'+t('全部平台')+'</option>'+Object.keys(platforms).map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('')
+  $('platforms').innerHTML='<span>'+t('支持')+'</span>'+Object.keys(platforms).filter(p=>p!=='local').map(p=>'<span>'+icon(p)+label(p)+'</span>').join('')
+  $('filters').elements.platform.innerHTML='<option value="">'+t('全部平台')+'</option>'+Object.keys(platforms).map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('')
   $('filters').elements.platform.value=platform
 }
 buildPlatformLabels()
@@ -54,8 +60,20 @@ function choose(f){
 }
 $('file').onchange=e=>choose(e.target.files[0])
 $('drop').onclick=()=>$('file').click()
-$('composer').ondragover=e=>e.preventDefault()
-$('composer').ondrop=e=>{e.preventDefault();choose(e.dataTransfer.files[0])}
+$('composer').ondragover=e=>{
+  if(!Array.from(e.dataTransfer.types).includes('Files'))return
+  e.preventDefault()
+  $('composer').classList.add('dragging')
+}
+$('composer').ondragleave=e=>{
+  if(!$('composer').contains(e.relatedTarget))$('composer').classList.remove('dragging')
+}
+$('composer').ondrop=e=>{
+  $('composer').classList.remove('dragging')
+  if(!e.dataTransfer.files.length)return
+  e.preventDefault()
+  choose(e.dataTransfer.files[0])
+}
 function identify(){
   const text=$('text').value.trim(),seq=++identifySeq
   clearTimeout(identifyTimer)
@@ -79,17 +97,18 @@ const seconds=t=>Number(t||0).toFixed(1)+' s'
 let poll,job,lastFile
 function watch(j,open=true){
   clearTimeout(poll)
+  if(job?.id!==j.id && ['running','queued'].includes(j.status))showTasks()
   job=j
   const ongoing=['running','queued'].includes(j.status),done=j.status==='done'
   const name=jobLabel(j)
   $('submit').disabled=ongoing
   $('progress').hidden=false
-  $('progress').innerHTML='<div class="row"><strong>'+esc(name)+' · '+seconds(j.elapsed)+'</strong>'+(done?'<a href="#item/'+key(j.item_id)+'">'+t('查看笔记')+' →</a>':'<button class="small" id="jobAction">'+(ongoing?t('取消任务'):t('重试'))+'</button>')+'</div>'+
+  $('progress').innerHTML='<div class="row"><strong>'+esc(name)+' · '+seconds(j.elapsed)+'</strong>'+(done?'<a href="#item/'+key(j.item_id)+'">'+t('查看笔记')+icon('right')+'</a>':'<button class="small" id="jobAction">'+(ongoing?t('取消任务'):t('重试'))+'</button>')+'</div>'+
     (j.cached?'':'<div class="stages">'+steps.map(k=>'<div class="'+(j.stage===k?'active':j.timings?.[k]!=null?'complete':'')+'">'+stageName(k)+'<small>'+(j.timings?.[k]!=null?seconds(j.timings[k]):ongoing&&k===j.stage?'…':'—')+'</small></div>').join('')+'</div>')+
     (j.error?'<p role="alert">'+esc(notice(j.error))+'</p>':'')
   if(done){
     refreshCounts()
-    if(open&&page()==='home'){toast(j.cached?t('已从缓存打开'):t('解析完成')+' · '+seconds(j.elapsed));location.hash='item/'+key(j.item_id)}
+    if(open&&page()==='home')location.hash='item/'+key(j.item_id)
     else if(page()==='home')loadItems(true)
   }else{
     $('jobAction').onclick=()=>{
@@ -164,13 +183,14 @@ function cards(home){
   }
   if(!rows.length){
     const filtered=!home&&[...new FormData($('filters')).values()].some(Boolean)
-    root.innerHTML='<div class="empty"><div class="emptyMark">'+icon(filtered?'search':'doc')+'</div><strong>'+(filtered?t('没有找到匹配的内容'):t('还没有解析记录'))+'</strong>'+(filtered?'<button data-reset>'+t('清空筛选')+'</button>':home?t('粘贴链接或上传文件，完成后会自动保存到这里。'):'<a href="#home">'+t('开始第一次解析')+' →</a>')+'</div>'
+    root.innerHTML='<div class="empty"><div class="emptyMark">'+icon(filtered?'search':'tray')+'</div><strong>'+(filtered?t('没有找到匹配的内容'):t('还没有解析记录'))+'</strong>'+(filtered?'<button data-reset>'+t('清空筛选')+'</button>':home?t('粘贴链接或上传文件，完成后会自动保存到这里。'):'<a href="#home">'+t('开始第一次解析')+icon('right')+'</a>')+'</div>'
     return
   }
   root.innerHTML=rows.map(i=>{
     const src=media(i.assets?.cover||i.assets?.images?.[0]||i.assets?.frames?.[0]?.path)
+    const fallback=i.platform==='local'?'waveform':i.platform==='web'?'web':'doc'
     return '<article>'+(!home?'<input type="checkbox" aria-label="'+t('选择条目')+'" value="'+esc(i.id)+'" '+(selected.has(String(i.id))?'checked':'')+'>':'')+
-      '<a href="#item/'+key(i.id)+'"><div class="thumb">'+(src?'<img loading="lazy" alt="" src="'+src+'">':icon('doc'))+'</div><div class="info"><strong>'+esc(i.title||t('未命名内容'))+'</strong><small>'+[label(i.platform),i.author,formatDate(i.created_at)].filter(Boolean).map(esc).join(' · ')+'</small></div></a>'+star(i)+'</article>'
+      '<a href="#item/'+key(i.id)+'"><div class="thumb">'+(src?'<img loading="lazy" alt="" src="'+src+'">':icon(fallback))+'</div><div class="info"><strong title="'+esc(i.title)+'">'+esc(i.title||t('未命名内容'))+'</strong><small>'+[label(i.platform),i.author,i.duration?stamp(i.duration):null].filter(Boolean).map(esc).join(' · ')+'</small></div><time>'+esc(formatDate(i.created_at))+'</time></a>'+star(i)+'</article>'
   }).join('')
 }
 function batch(){
@@ -232,7 +252,10 @@ function route(){
   const p=page(),dest=location.hash.slice(1)||'home'
   for(const id of ['home','library','detail','tasks','settings'])$(id).hidden=p!==id
   if(p!=='detail')prev=dest
-  for(const a of document.querySelectorAll('nav a,#settingsTab,#originList a'))a.classList.toggle('current',a.hash==='#'+prev)
+  for(const a of document.querySelectorAll('nav a,#settingsTab,#originList a')){
+    if(a.hash==='#'+prev)a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  }
   if(p==='detail')detail(location.hash.slice(6),prev,job)
   else if(p==='tasks')showTasks()
   else if(p==='settings')showSettings()
