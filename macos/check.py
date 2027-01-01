@@ -29,6 +29,8 @@ with TemporaryDirectory() as tmp:
         info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
         assert status["version"] == version == info["CFBundleShortVersionString"]
         assert status["ocr_engine"] == "Apple Vision"
+        assert status["youtube_backend"] and not status["fake_ip_seen"]
+        assert (app / "Contents/Resources/Licenses/yt-dlp/LICENSE").is_file()
         print(status, flush=True)
         for js in ("app", "common", "detail", "desktop"):
             r = client.get("/static/" + js + ".js")

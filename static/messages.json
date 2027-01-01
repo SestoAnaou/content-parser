@@ -1,4 +1,13 @@
 {
+  "系统代理": {"en": "System proxy", "ja": "システムプロキシ", "ko": "시스템 프록시"},
+  "本次启动后已使用系统配置的本机 HTTPS 代理。": {"en": "Used the local HTTPS proxy from system settings this session.", "ja": "今回の起動後にシステム設定のローカル HTTPS プロキシを使用しました。", "ko": "이번 실행에서 시스템에 설정된 로컬 HTTPS 프록시를 사용했습니다."},
+  "仅显示本次启动后是否遇到代理虚拟地址。": {"en": "Shows whether a proxy address was used this session.", "ja": "今回の起動後にプロキシの仮想アドレスを使用したかを示します。", "ko": "이번 실행에서 프록시 가상 주소를 사용했는지 표시합니다."},
+  "已命中": {"en": "Detected", "ja": "検出済み", "ko": "감지됨"},
+  "尚未命中": {"en": "Not yet detected", "ja": "未検出", "ko": "감지되지 않음"},
+  "网络层": {"en": "Network error. Check DNS, proxy and connection settings.", "ja": "通信エラー。DNS、プロキシ、接続を確認してください。", "ko": "네트워크 오류입니다. DNS, 프록시 및 연결을 확인하세요."},
+  "平台风控层": {"en": "The platform requires verification or sign-in, or has limited requests.", "ja": "認証やログインが必要か、リクエストが制限されています。", "ko": "플랫폼에서 인증이나 로그인을 요구하거나 요청을 제한했습니다."},
+  "内容不可用层": {"en": "Content unavailable. Check visibility, link validity and region.", "ja": "コンテンツを取得できません。公開範囲、リンク、地域を確認してください。", "ko": "콘텐츠를 사용할 수 없습니다. 공개 범위, 링크 및 지역을 확인하세요."},
+  "YouTube 没有公开直连视频，无法提取关键帧": {"en": "No direct public video was available for key frames.", "ja": "公開動画を直接取得できず、キーフレームを抽出できません。", "ko": "공개 동영상에 직접 접근할 수 없어 주요 장면을 추출할 수 없습니다."},
   "拾页": {"en": "Shiye", "ja": "拾頁", "ko": "Shiye"},
   "拾页 · 内容解析工具": {"en": "Shiye · Content Parser", "ja": "拾頁 · コンテンツ解析", "ko": "Shiye · 콘텐츠 분석"},
   "语言": {"en": "Language", "ja": "言語", "ko": "언어"},

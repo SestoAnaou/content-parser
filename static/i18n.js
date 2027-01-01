@@ -24,6 +24,7 @@ export function notice(value) {
   const host=message.match(/^([a-zA-Z0-9.:-]+) /)?.[1]
   const code=message.match(/HTTP \d{3}|\w+Error/)?.[0]
   const reason = [
+    [/平台风控层/, '平台风控层'], [/内容不可用层/, '内容不可用层'], [/网络层/, '网络层'],
     [/内网、回环/, '地址已拦截'], [/媒体域名/, '媒体域名受限'],
     [/图片|封面/, '图片下载失败'], [/请求失败|HTTP |超时/, '网络请求失败'],
     [/公开|登录|平台|B站|链接|作品|接口|地址/, '平台限制']

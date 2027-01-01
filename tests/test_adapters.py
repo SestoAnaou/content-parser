@@ -159,6 +159,8 @@ def test_ssr_fallback(monkeypatch):
     ],
 )
 def test_output(monkeypatch, url, fixtures):
+    # Exercise the source-only watch-page fallback without optional dependencies.
+    monkeypatch.setattr("parserapp.adapters.youtube.backend", lambda: None)
     values = iter(fixtures)
     monkeypatch.setattr(net, "get", lambda *a, **kw: response(next(values)))
     item = fetch(*identify(url))

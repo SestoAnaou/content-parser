@@ -60,6 +60,8 @@ export async function showSettings(){
     const reveal=desktop?t('打开文件夹'):t('在访达中打开')
     $('runtime').innerHTML=row(t('语音转写'),t('优先使用平台字幕，无字幕时使用本地模型。'),s.asr?'SenseVoiceSmall · '+t('就绪'):t('未安装'))+
       row(t('图文识别'),t('提取图片文字并标注对应图号。'),s.ocr?esc(s.ocr_engine)+' · '+t('就绪'):t('不可用'))+
+      row('TUN · fake-IP',t('仅显示本次启动后是否遇到代理虚拟地址。'),s.fake_ip_seen?t('已命中'):t('尚未命中'))+
+      (s.system_proxy_seen?row(t('系统代理'),t('本次启动后已使用系统配置的本机 HTTPS 代理。'),t('已命中')):'')+
       row(t('笔记生成'),s.llm?t('原文将发送至已配置的服务。'):t('在本机摘录关键句，无需 API Key。'),s.llm?t('外部模型'):t('本地规则'))+
       (s.desktop?row(t('知识库位置'),folder,'<button data-cmd="folder">'+reveal+'</button>')+
         row(t('第三方组件'),t('查看模型和依赖的来源及许可。'),'<button data-cmd="licenses">'+t('查看许可')+'</button>'):'')

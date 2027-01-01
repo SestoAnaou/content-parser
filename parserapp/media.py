@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from . import net
+from .adapters.errors import NAMES, classify
 
 MODELS = Path(
     os.getenv("PARSER_MODELS", Path(__file__).resolve().parents[1] / "models")
@@ -274,6 +275,8 @@ def process(
                         return dest.name
             except Exception as exc:
                 check()
+                if item.get("platform") in NAMES and isinstance(exc, net.RequestError):
+                    exc = classify(item["platform"], exc)
                 if item.get("platform") == "web":
                     warnings.append(f"网页第 {i} 张图片不可用，已跳过。")
                     return ""
@@ -293,10 +296,30 @@ def process(
             assets["cover"] = image((0, item["cover"]))
         local = item.get("local_path")
         src = Path(local) if local else None
+        platform = item.get("platform")
+
+        def download_stream(kind, destination, limit, optional):
+            try:
+                net.download(
+                    item[kind], destination, headers=headers, limit=limit, check=check
+                )
+                return destination
+            except (OSError, ValueError) as exc:
+                check()
+                if platform not in NAMES:
+                    raise
+                error = classify(platform, exc)
+                if not optional:
+                    raise error from None
+                warnings.append(str(error))
+                return None
+
         if not src and item.get("video_url"):
-            src = tmp / "video.mp4"
-            net.download(
-                item["video_url"], src, headers=headers, limit=MAX_SIZE, check=check
+            src = download_stream(
+                "video_url",
+                tmp / "video.mp4",
+                MAX_SIZE,
+                platform == "youtube" and (item["transcript"] or item.get("audio_url")),
             )
         audio = src
         if (
@@ -304,13 +327,14 @@ def process(
             and item.get("audio_url")
             and (not src or not item["transcript"] or keep)
         ):
-            audio = tmp / "audio.m4a"
-            net.download(
-                item["audio_url"],
-                audio,
-                headers=headers,
-                limit=MAX_SIZE - (src.stat().st_size if src else 0),
-                check=check,
+            audio = (
+                download_stream(
+                    "audio_url",
+                    tmp / "audio.m4a",
+                    MAX_SIZE - (src.stat().st_size if src else 0),
+                    platform == "youtube" and src is not None,
+                )
+                or src
             )
         src = src or audio
         if not src:

@@ -6,6 +6,7 @@ from importlib import import_module
 from urllib.parse import urlsplit, urlunsplit, parse_qs, unquote_plus
 
 from .. import net
+from .errors import NAMES, classify
 
 DOMAINS = {
     "douyin": ("douyin.com", "iesdouyin.com"),
@@ -52,7 +53,12 @@ def identify(text: str, resolve: bool = True) -> tuple[str, str, str]:
     if host in SHORT:
         if not resolve:
             return platform, "", url
-        result = identify(net.resolve(url), False)
+        try:
+            result = identify(net.resolve(url), False)
+        except (ValueError, OSError) as exc:
+            if platform in NAMES:
+                raise classify(platform, exc) from None
+            raise
         if not result[1] or (result[0] != platform and host != "t.co"):
             raise ValueError("短链未指向可识别的公开作品，请改用作品长链接")
         return result

@@ -7,10 +7,12 @@
 在目标系统上克隆仓库并进入项目根目录。建议使用 Python 3.12、curl 和空白虚拟环境。Mac 需 Apple Silicon 和 Command Line Tools，Linux 需 dpkg-deb。Mac 构建脚本从项目目录的 `.venv/bin/python` 启动，先创建并激活该虚拟环境。
 
 ```sh
-python -m pip install -r requirements.txt pyinstaller==6.22.3 playwright==1.66.1
+python -m pip install -r requirements.txt -r requirements-youtube.txt pyinstaller==6.22.3 playwright==1.66.1
 python -m pytest -q
 python scripts/download_model.py
 ```
+
+桌面发行包需要 `requirements-youtube.txt` 中固定版本的 yt-dlp Python 库。安装包验证会检查引擎能否导入该库，以及分发目录是否包含许可证。无需另装 yt-dlp 可执行文件或 JavaScript 运行时。
 
 ## macOS
 

@@ -14,4 +14,6 @@ FFmpeg 9.0，Copyright © 2000–2026 the FFmpeg developers。
 源代码 https://ffmpeg.org/releases/ffmpeg-9.0.tar.xz
 发行工具 https://github.com/imageio/imageio-ffmpeg
 具体编译配置与版本见 FFmpeg-build.txt。
+YouTube 公开信息提取使用 yt-dlp 的 Python 库（Unlicense），许可见 yt-dlp/LICENSE。
+https://github.com/yt-dlp/yt-dlp
 其他 Python 组件许可见同目录下的各组件文件。

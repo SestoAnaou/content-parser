@@ -10,7 +10,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel
-from . import adapters, media, notes, ocr
+from . import adapters, media, net, notes, ocr
+from .adapters import youtube
 from .jobs import Queue, Source
 from .library import dump
 
@@ -74,7 +75,11 @@ def index():
 
 @app.get("/api/status")
 def status():
+    extractor = youtube.backend()
     return dict(
+        fake_ip_seen=net.fake_ip_seen.is_set(),
+        system_proxy_seen=net.system_proxy_seen.is_set(),
+        youtube_backend=extractor.VERSION if extractor else None,
         asr=media.asr_ready(),
         llm=notes.configured(),
         version=VERSION,

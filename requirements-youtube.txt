@@ -1,0 +1,2 @@
+# Optional in source builds. Desktop packages ship the Python library only.
+yt-dlp==2026.12.12

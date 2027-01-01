@@ -97,6 +97,10 @@ def exercise(playwright, binary, profile, video, first):
             assert page.locator("#version").inner_text() == version
             assert str(profile) in page.locator("#runtime").inner_text()
             assert "RapidOCR" in page.locator("#runtime").inner_text()
+            assert "fake-IP" in page.locator("#runtime").inner_text()
+            status = page.evaluate("async () => (await fetch('/api/status')).json()")
+            assert status["youtube_backend"] and not status["fake_ip_seen"]
+            assert (binary.parent / "resources/Licenses/yt-dlp/LICENSE").is_file()
             assert page.evaluate("window.shiyeDesktop.version") == version
             for language in ("en", "ja", "ko", "zh"):
                 page.select_option("#language", language)

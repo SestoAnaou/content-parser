@@ -2,19 +2,34 @@
 
 from .. import net
 from .common import MOBILE, absolute, date, embedded
+from .errors import CHALLENGE, UNAVAILABLE, AccessError, challenge, classify
 
 
 def fetch(cid: str, url: str) -> dict:
+    try:
+        return _fetch(cid, url)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise classify("xhs", exc) from None
+
+
+def _fetch(cid, url):
     response = net.get(url, headers=MOBILE)
-    if "/login" in response.url or "/404/" in response.url:
-        raise ValueError(
-            "小红书要求登录、在 App 内查看或分享已过期，请尝试新的公开分享链接"
-        )
-    state = embedded(response.text, r"window\.__INITIAL_STATE__")
+    if any(path in response.url for path in ("/login", "/captcha", "/verify")):
+        raise AccessError("xhs", CHALLENGE)
+    if "/404" in response.url:
+        raise AccessError("xhs", UNAVAILABLE)
+    try:
+        state = embedded(response.text, r"window\.__INITIAL_STATE__")
+    except ValueError:
+        if challenge(response.text):
+            raise AccessError("xhs", CHALLENGE) from None
+        raise
     note = (state.get("note", {}).get("noteDetailMap", {}).get(cid) or {}).get("note")
     if not note:
         note = (state.get("noteData") or {}).get("data", {}).get("noteData")
     if not note or note.get("noteId", cid) != cid:
+        if challenge(str(state.get("note", {}).get("errorMsg", ""))):
+            raise AccessError("xhs", CHALLENGE)
         raise ValueError("小红书未返回匹配的公开笔记，可能需要登录或分享签名已过期")
     images = [
         absolute(i.get("urlDefault") or i.get("url") or i.get("urlPre"))
